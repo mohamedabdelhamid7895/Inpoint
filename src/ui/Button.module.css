@@ -51,3 +51,15 @@
   width: var(--control-height);
   padding: 0;
 }
+
+/* Touch screens: controls big enough for a finger. */
+@media (pointer: coarse) {
+  .button {
+    height: 40px;
+    min-width: 40px;
+  }
+
+  .iconOnly {
+    width: 40px;
+  }
+}

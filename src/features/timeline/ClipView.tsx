@@ -5,6 +5,7 @@ import { framesToTimecode } from '../../model/time';
 import { clipDuration, clipEnd, type Clip, type Id } from '../../model/types';
 import { useEditor } from '../../store/editorStore';
 import styles from './Timeline.module.css';
+import { gesture } from './zoom';
 
 const DRAG_THRESHOLD_PX = 3;
 const SNAP_PX = 8;
@@ -55,7 +56,7 @@ export function ClipView({ clip, selected }: { clip: Clip; selected: boolean }) 
 
   const onPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
     const state = drag.current;
-    if (!state) return;
+    if (!state || gesture.pinching) return;
     const dx = event.clientX - state.pointerX;
     const dy = event.clientY - state.pointerY;
     if (!state.moved) {

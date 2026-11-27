@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { emptyHistory } from './commands/history';
 import { createDemoProject } from './store/demoProject';
@@ -10,7 +10,7 @@ const timeline = () => within(screen.getByRole('region', { name: 'Timeline' }));
 const clipButton = (name: string) => timeline().getAllByRole('button', { name: new RegExp(`^${name}`) })[0];
 
 beforeEach(() => {
-  useEditor.setState({ project: createDemoProject(), history: emptyHistory(), selection: [], playhead: 0, playing: false });
+  useEditor.setState({ project: createDemoProject(), history: emptyHistory(), selection: [], playhead: 0, playing: false, pxPerSecond: 60 });
 });
 
 describe('App', () => {
@@ -103,5 +103,32 @@ describe('App: playback', () => {
     expect(useEditor.getState().playhead).toBe(0);
     expect(useEditor.getState().playing).toBe(true);
     useEditor.getState().setPlaying(false);
+  });
+});
+
+describe('App: touch-friendly controls', () => {
+  it('steps one frame per tap and keeps stepping while held', () => {
+    vi.useFakeTimers();
+    render(<App />);
+    const next = screen.getByRole('button', { name: /^Next frame/ });
+    fireEvent.pointerDown(next, { button: 0 });
+    fireEvent.pointerUp(next);
+    expect(useEditor.getState().playhead).toBe(1);
+
+    fireEvent.pointerDown(next, { button: 0 });
+    vi.advanceTimersByTime(350 + 50 * 10);
+    fireEvent.pointerUp(next);
+    expect(useEditor.getState().playhead).toBe(12);
+    vi.useRealTimers();
+  });
+
+  it('zooms by a clear step from the buttons', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const before = useEditor.getState().pxPerSecond;
+    await user.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(useEditor.getState().pxPerSecond).toBeCloseTo(before * 1.5);
+    await user.click(screen.getByRole('button', { name: 'Zoom out' }));
+    expect(useEditor.getState().pxPerSecond).toBeCloseTo(before);
   });
 });

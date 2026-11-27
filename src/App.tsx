@@ -13,6 +13,7 @@ import {
   trimSelectionToPlayhead,
 } from './features/timeline/editActions';
 import { Timeline } from './features/timeline/Timeline';
+import { ZOOM_STEP } from './features/timeline/zoom';
 import { TopBar } from './features/topbar/TopBar';
 import { defaultKeymap, formatChord, isMacPlatform, type ActionId } from './shortcuts/keymap';
 import { useShortcuts } from './shortcuts/useShortcuts';
@@ -56,8 +57,8 @@ export default function App() {
     'edit.selectAll': () => editor().select(Object.keys(editor().project.clips)),
     'edit.deselect': () => editor().select([]),
     'timeline.split': splitAtPlayhead,
-    'timeline.zoomIn': () => zoomBy(1.25),
-    'timeline.zoomOut': () => zoomBy(1 / 1.25),
+    'timeline.zoomIn': () => zoomBy(ZOOM_STEP),
+    'timeline.zoomOut': () => zoomBy(1 / ZOOM_STEP),
     'clip.nudgeLeft': () => nudgeSelection(-1),
     'clip.nudgeRight': () => nudgeSelection(1),
     'clip.nudgeLeft1s': () => nudgeSelection(-editor().project.fps),

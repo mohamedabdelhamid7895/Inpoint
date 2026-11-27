@@ -8,6 +8,7 @@ import { projectDuration } from '../../model/types';
 import { defaultKeymap, formatChord, isMacPlatform } from '../../shortcuts/keymap';
 import { useEditor } from '../../store/editorStore';
 import { Button } from '../../ui/Button';
+import { useRepeatPress } from '../../ui/useRepeatPress';
 import styles from './PreviewPanel.module.css';
 import { usePlayback } from './usePlayback';
 
@@ -113,6 +114,8 @@ export function PreviewPanel() {
     engine.current?.draw();
   }, [size, project.width, project.height]);
 
+  const stepBack = useRepeatPress(() => useEditor.getState().setPlayhead(useEditor.getState().playhead - 1));
+  const stepForward = useRepeatPress(() => useEditor.getState().setPlayhead(useEditor.getState().playhead + 1));
   const duration = projectDuration(project);
   const { setPlayhead, togglePlay } = useEditor.getState();
   const isMac = isMacPlatform();
@@ -140,7 +143,7 @@ export function PreviewPanel() {
       <footer className={styles.footer}>
         <div className={styles.transport}>
           <Button variant="ghost" icon="skipStart" aria-label="Go to start" shortcut={key('playhead.start')} onClick={() => setPlayhead(0)} />
-          <Button variant="ghost" icon="stepBack" aria-label="Previous frame" shortcut={key('playhead.prevFrame')} onClick={() => setPlayhead(playhead - 1)} />
+          <Button variant="ghost" icon="stepBack" aria-label="Previous frame (hold to keep going)" shortcut={key('playhead.prevFrame')} {...stepBack} />
           <Button
             variant="secondary"
             icon={playing ? 'pause' : 'play'}
@@ -149,7 +152,7 @@ export function PreviewPanel() {
             disabled={duration === 0}
             onClick={togglePlay}
           />
-          <Button variant="ghost" icon="stepForward" aria-label="Next frame" shortcut={key('playhead.nextFrame')} onClick={() => setPlayhead(playhead + 1)} />
+          <Button variant="ghost" icon="stepForward" aria-label="Next frame (hold to keep going)" shortcut={key('playhead.nextFrame')} {...stepForward} />
         </div>
         <span className="type-timecode">{framesToTimecode(playhead, project.fps)}</span>
         <span className={`type-timecode ${styles.muted}`}>{framesToTimecode(duration, project.fps)}</span>

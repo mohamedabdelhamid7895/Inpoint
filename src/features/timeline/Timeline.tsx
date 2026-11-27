@@ -1,13 +1,14 @@
-import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { ASSET_DRAG_TYPE, placeAsset } from '../library/libraryActions';
 import { framesToTimecode } from '../../model/time';
 import { Icon } from '../../ui/Icon';
 import { projectDuration } from '../../model/types';
-import { MAX_ZOOM, MIN_ZOOM, useEditor } from '../../store/editorStore';
+import { useEditor } from '../../store/editorStore';
 import { Button } from '../../ui/Button';
 import { ClipView } from './ClipView';
 import { Ruler } from './Ruler';
 import styles from './Timeline.module.css';
+import { anchoredScroll, gesture, pinchZoom, sliderToZoom, ZOOM_STEP, zoomToSlider } from './zoom';
 
 const TAIL_SECONDS = 10;
 
@@ -26,7 +27,12 @@ export function Timeline({ onSplit, onDelete, shortcutFor }: TimelineProps) {
   const setPlayhead = useEditor((s) => s.setPlayhead);
   const select = useEditor((s) => s.select);
   const contentRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const [dropTrack, setDropTrack] = useState<string | null>(null);
+  /** A frame to keep at the same screen position across the next zoom change. */
+  const anchor = useRef<{ frame: number; offset: number } | null>(null);
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ startZoom: number; startDistance: number; frame: number; offset: number } | null>(null);
 
   const { fps } = project;
   const toPx = (frames: number) => (frames / fps) * pxPerSecond;
@@ -40,6 +46,93 @@ export function Timeline({ onSplit, onDelete, shortcutFor }: TimelineProps) {
     },
     [fps, pxPerSecond],
   );
+
+  /**
+   * Zooms while keeping a frame where it is on screen: the given frame (pinch point,
+   * mouse position), else the playhead if visible, else the playhead brought to the middle.
+   */
+  const zoomAround = useCallback(
+    (next: number, at?: { frame: number; offset: number }) => {
+      const scroller = scrollerRef.current;
+      const { playhead: frame, pxPerSecond: px, project: p } = useEditor.getState();
+      if (scroller && !at) {
+        const offset = (frame / p.fps) * px - scroller.scrollLeft;
+        at = { frame, offset: offset >= 0 && offset <= scroller.clientWidth ? offset : scroller.clientWidth / 2 };
+      }
+      anchor.current = at ?? null;
+      setZoom(next);
+    },
+    [setZoom],
+  );
+
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || !anchor.current) return;
+    scroller.scrollLeft = anchoredScroll(anchor.current.frame, anchor.current.offset, pxPerSecond, fps);
+    anchor.current = null;
+  }, [pxPerSecond, fps]);
+
+  // Follow the playhead: when it moves out of the visible area (playback, arrow keys),
+  // page the view. Zooming doesn't trigger this, so a zoom at the pointer stays put.
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || pinch.current) return;
+    const { pxPerSecond: px, project: p } = useEditor.getState();
+    const x = (playhead / p.fps) * px;
+    const view = scroller.clientWidth;
+    if (x < scroller.scrollLeft || x > scroller.scrollLeft + view - 16) {
+      scroller.scrollLeft = Math.max(0, x - view * 0.2);
+    }
+  }, [playhead]);
+
+  const pointAt = useCallback(
+    (clientX: number) => {
+      const scroller = scrollerRef.current!;
+      const offset = clientX - scroller.getBoundingClientRect().left;
+      return { frame: ((scroller.scrollLeft + offset) / pxPerSecond) * fps, offset };
+    },
+    [fps, pxPerSecond],
+  );
+
+  // Ctrl/⌘ + wheel (and trackpad pinch, which browsers report the same way) zooms.
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
+      event.preventDefault();
+      const px = useEditor.getState().pxPerSecond;
+      zoomAround(px * Math.exp(-event.deltaY * 0.01), pointAt(event.clientX));
+    };
+    scroller.addEventListener('wheel', onWheel, { passive: false });
+    return () => scroller.removeEventListener('wheel', onWheel);
+  }, [zoomAround, pointAt]);
+
+  // Two-finger pinch on the timeline zooms around the point between the fingers.
+  const distance = () => {
+    const [a, b] = [...touches.current.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  };
+  const onTouchPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType !== 'touch') return;
+    const points = touches.current;
+    if (event.type === 'pointerdown') points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    else if (event.type === 'pointermove' && points.has(event.pointerId)) points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    else points.delete(event.pointerId);
+
+    if (points.size === 2 && !pinch.current) {
+      const [a, b] = [...points.values()];
+      const at = pointAt((a.x + b.x) / 2);
+      pinch.current = { startZoom: useEditor.getState().pxPerSecond, startDistance: distance(), ...at };
+      gesture.pinching = true;
+    } else if (points.size === 2 && pinch.current && event.type === 'pointermove') {
+      const { startZoom, startDistance, frame, offset } = pinch.current;
+      zoomAround(pinchZoom(startZoom, startDistance, distance()), { frame, offset });
+    } else if (points.size < 2 && pinch.current) {
+      pinch.current = null;
+      gesture.pinching = false;
+    }
+  };
 
   const scrub = (event: ReactPointerEvent<HTMLElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -63,17 +156,18 @@ export function Timeline({ onSplit, onDelete, shortcutFor }: TimelineProps) {
           {framesToTimecode(playhead, fps)}
         </span>
         <span className={styles.spacer} />
-        <Button variant="ghost" icon="zoomOut" aria-label="Zoom out" shortcut={shortcutFor('timeline.zoomOut')} onClick={() => setZoom(pxPerSecond / 1.25)} />
+        <Button variant="ghost" icon="zoomOut" aria-label="Zoom out" shortcut={shortcutFor('timeline.zoomOut')} onClick={() => zoomAround(pxPerSecond / ZOOM_STEP)} />
         <input
           className={styles.zoom}
           type="range"
-          min={MIN_ZOOM}
-          max={MAX_ZOOM}
-          value={pxPerSecond}
-          onChange={(e) => setZoom(Number(e.target.value))}
+          min={0}
+          max={100}
+          value={zoomToSlider(pxPerSecond)}
+          onChange={(e) => zoomAround(sliderToZoom(Number(e.target.value)))}
           aria-label="Timeline zoom"
+          aria-valuetext={`${Math.round(pxPerSecond)} pixels per second`}
         />
-        <Button variant="ghost" icon="zoomIn" aria-label="Zoom in" shortcut={shortcutFor('timeline.zoomIn')} onClick={() => setZoom(pxPerSecond * 1.25)} />
+        <Button variant="ghost" icon="zoomIn" aria-label="Zoom in" shortcut={shortcutFor('timeline.zoomIn')} onClick={() => zoomAround(pxPerSecond * ZOOM_STEP)} />
       </div>
 
       <div className={styles.body}>
@@ -87,7 +181,14 @@ export function Timeline({ onSplit, onDelete, shortcutFor }: TimelineProps) {
           ))}
         </div>
 
-        <div className={styles.scroller}>
+        <div
+          ref={scrollerRef}
+          className={styles.scroller}
+          onPointerDownCapture={onTouchPointer}
+          onPointerMoveCapture={onTouchPointer}
+          onPointerUpCapture={onTouchPointer}
+          onPointerCancelCapture={onTouchPointer}
+        >
           <div ref={contentRef} className={styles.content} style={{ width }}>
             <Ruler
               durationFrames={projectDuration(project) + TAIL_SECONDS * fps}

@@ -10,7 +10,8 @@ An open-source video editor that runs entirely in the browser. The timeline, ren
 
 - Editor layout: media library, preview, inspector and a multi-track timeline (text, video, audio)
 - Real-time WebGL2 preview: video, images and titles composited in track order, fitted to the project frame
-- Playback with play/pause, frame stepping and audio from your clips, kept in sync with the playhead
+- Playback with play/pause, frame stepping (hold to keep stepping) and audio from your clips, kept in sync with the playhead
+- Touch-friendly: bigger controls on touch screens, pinch to zoom the timeline, and the view follows the playhead
 - Autosave: the project and imported files are saved in your browser (IndexedDB) and come back after a reload
 - Import video, audio and images from the file picker or by dropping files on the library; Inpoint reads each file's length, size and a thumbnail, and reports files it can't use
 - Search the library, then drag media onto a track or press Enter to add it at the end; a busy spot moves the clip to the next free gap
@@ -41,7 +42,7 @@ An open-source video editor that runs entirely in the browser. The timeline, ren
 | Previous / next frame | ← / → |
 | Back / forward 1 second | ⇧← / ⇧→ |
 | Go to start / end | Home / End |
-| Zoom in / out | = / − |
+| Zoom in / out | = / −, ⌘/Ctrl + scroll, or pinch on a trackpad or touch screen |
 
 ## Architecture
 

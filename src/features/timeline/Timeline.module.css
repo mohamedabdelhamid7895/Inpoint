@@ -59,6 +59,8 @@
   overflow-x: auto;
   overflow-y: hidden;
   min-width: 0;
+  /* Pan with one finger; two-finger pinch is handled as timeline zoom. */
+  touch-action: pan-x pan-y;
 }
 
 .content {
