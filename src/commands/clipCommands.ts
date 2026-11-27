@@ -1,0 +1,170 @@
+import { overlapsOnTrack } from '../model/timeline';
+import { clipDuration, clipEnd, IMAGE_CLIP_SECONDS, type Clip, type Id, type Project } from '../model/types';
+import type { ClipPlacement, Command } from './commands';
+
+/**
+ * Command factories. Each one validates the edit against the current project and
+ * returns a Command, or null when the edit isn't allowed (overlap, out of range…).
+ */
+
+const placementOf = (clip: Clip): ClipPlacement => ({
+  trackId: clip.trackId,
+  start: clip.start,
+  inPoint: clip.inPoint,
+  outPoint: clip.outPoint,
+});
+
+/** How far a clip's source can extend; text clips and images have no limit. */
+function sourceLength(project: Project, clip: Clip): number {
+  const asset = clip.assetId ? project.assets[clip.assetId] : undefined;
+  return asset?.durationFrames ?? Number.POSITIVE_INFINITY;
+}
+
+export function addClip(project: Project, clip: Clip): Command | null {
+  const track = project.tracks.find((t) => t.id === clip.trackId);
+  if (!track || track.kind !== clip.kind || clipDuration(clip) < 1 || clip.start < 0) return null;
+  if (overlapsOnTrack(project, clip.trackId, clip.start, clipEnd(clip))) return null;
+  return { type: 'clip/add', label: `Add ${clip.name}`, clip };
+}
+
+export function removeClips(project: Project, clipIds: Id[]): Command | null {
+  const clips = clipIds.map((id) => project.clips[id]).filter((c): c is Clip => Boolean(c));
+  if (clips.length === 0) return null;
+  const commands: Command[] = clips.map((clip) => ({ type: 'clip/remove', label: `Delete ${clip.name}`, clip }));
+  return commands.length === 1
+    ? commands[0]
+    : { type: 'batch', label: `Delete ${clips.length} clips`, commands };
+}
+
+export function moveClip(
+  project: Project,
+  clipId: Id,
+  to: { trackId: Id; start: number },
+  mergeKey?: string,
+): Command | null {
+  const clip = project.clips[clipId];
+  const track = project.tracks.find((t) => t.id === to.trackId);
+  if (!clip || !track || track.kind !== clip.kind) return null;
+  const start = Math.max(0, Math.round(to.start));
+  if (start === clip.start && to.trackId === clip.trackId) return null;
+  if (overlapsOnTrack(project, to.trackId, start, start + clipDuration(clip), clip.id)) return null;
+  return {
+    type: 'clip/update',
+    label: `Move ${clip.name}`,
+    clipId,
+    before: placementOf(clip),
+    after: { ...placementOf(clip), trackId: to.trackId, start },
+    mergeKey,
+  };
+}
+
+/**
+ * Trims one edge by `delta` frames. Trimming the start edge moves the clip's start and
+ * in-point together, so the frames that stay on screen don't shift.
+ */
+export function trimClip(
+  project: Project,
+  clipId: Id,
+  edge: 'start' | 'end',
+  delta: number,
+  mergeKey?: string,
+): Command | null {
+  const clip = project.clips[clipId];
+  if (!clip || delta === 0) return null;
+  const d = Math.round(delta);
+  let after: ClipPlacement;
+  if (edge === 'start') {
+    const inPoint = Math.min(Math.max(clip.inPoint + d, 0, clip.inPoint - clip.start), clip.outPoint - 1);
+    const shift = inPoint - clip.inPoint;
+    after = { ...placementOf(clip), inPoint, start: clip.start + shift };
+  } else {
+    const outPoint = Math.max(Math.min(clip.outPoint + d, sourceLength(project, clip)), clip.inPoint + 1);
+    after = { ...placementOf(clip), outPoint };
+  }
+  if (after.inPoint === clip.inPoint && after.outPoint === clip.outPoint) return null;
+  const end = after.start + (after.outPoint - after.inPoint);
+  if (overlapsOnTrack(project, clip.trackId, after.start, end, clip.id)) return null;
+  return { type: 'clip/update', label: `Trim ${clip.name}`, clipId, before: placementOf(clip), after, mergeKey };
+}
+
+/** Splits a clip at a timeline frame into two clips. `newId` names the right-hand clip. */
+export function splitClip(project: Project, clipId: Id, frame: number, newId: Id): Command | null {
+  const clip = project.clips[clipId];
+  if (!clip || frame <= clip.start || frame >= clipEnd(clip)) return null;
+  const splitSource = clip.inPoint + (frame - clip.start);
+  const right: Clip = { ...clip, id: newId, start: frame, inPoint: splitSource };
+  return {
+    type: 'batch',
+    label: `Split ${clip.name}`,
+    commands: [
+      {
+        type: 'clip/update',
+        label: `Split ${clip.name}`,
+        clipId,
+        before: placementOf(clip),
+        after: { ...placementOf(clip), outPoint: splitSource },
+      },
+      { type: 'clip/add', label: `Split ${clip.name}`, clip: right },
+    ],
+  };
+}
+
+/**
+ * Deletes clips and closes the gaps they leave: later clips on the same track move left
+ * by the length that was removed before them.
+ */
+export function rippleDelete(project: Project, clipIds: Id[]): Command | null {
+  const removed = clipIds.map((id) => project.clips[id]).filter((c): c is Clip => Boolean(c));
+  if (removed.length === 0) return null;
+  const removedIds = new Set(removed.map((c) => c.id));
+  const shifts: Command[] = [];
+  for (const track of project.tracks) {
+    const gone = removed.filter((c) => c.trackId === track.id);
+    if (gone.length === 0) continue;
+    for (const id of track.clipIds) {
+      const clip = project.clips[id];
+      if (!clip || removedIds.has(id)) continue;
+      const shift = gone.filter((g) => clipEnd(g) <= clip.start).reduce((sum, g) => sum + clipDuration(g), 0);
+      if (shift === 0) continue;
+      shifts.push({
+        type: 'clip/update',
+        label: `Move ${clip.name}`,
+        clipId: id,
+        before: placementOf(clip),
+        after: { ...placementOf(clip), start: clip.start - shift },
+      });
+    }
+  }
+  const removes: Command[] = removed.map((clip) => ({ type: 'clip/remove', label: `Delete ${clip.name}`, clip }));
+  const label = removed.length === 1 ? `Ripple delete ${removed[0].name}` : `Ripple delete ${removed.length} clips`;
+  return { type: 'batch', label, commands: [...removes, ...shifts] };
+}
+
+/** Moves one edge of a clip to a timeline frame (e.g. the playhead). */
+export function trimEdgeTo(project: Project, clipId: Id, edge: 'start' | 'end', frame: number): Command | null {
+  const clip = project.clips[clipId];
+  if (!clip) return null;
+  const delta = edge === 'start' ? frame - clip.start : frame - clipEnd(clip);
+  return trimClip(project, clipId, edge, delta);
+}
+
+/** Builds a clip for an asset; images get a default length. */
+export function clipFromAsset(
+  project: Project,
+  asset: { id: Id; name: string; kind: 'video' | 'audio' | 'image'; durationFrames: number | null },
+  trackId: Id,
+  start: number,
+  id: Id,
+): Clip {
+  const length = asset.durationFrames ?? IMAGE_CLIP_SECONDS * project.fps;
+  return {
+    id,
+    trackId,
+    kind: asset.kind === 'audio' ? 'audio' : 'video',
+    name: asset.name,
+    assetId: asset.id,
+    start,
+    inPoint: 0,
+    outPoint: Math.max(1, length),
+  };
+}

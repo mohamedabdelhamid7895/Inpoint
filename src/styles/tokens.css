@@ -1,0 +1,129 @@
+/* Inpoint Design System — generated from design/tokens.json by scripts/build-tokens.mjs. Do not edit. */
+
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --surface-0: #0e0f12;
+  --surface-1: #16181d;
+  --surface-2: #1e2128;
+  --surface-3: #2a2e38;
+  --border: #2c313c;
+  --border-strong: #646b7b;
+  --text: #eceef2;
+  --text-muted: #9aa1ae;
+  --brand: #ff6a3d;
+  --brand-hover: #ff835c;
+  --on-brand: #16181d;
+  --playhead: var(--brand);
+  --focus: #ffa585;
+  --clip-video: #34b5a6;
+  --clip-audio: #8fc95a;
+  --clip-text: #f2c14e;
+  --clip-transition: #b49cff;
+  --on-clip: #0e0f12;
+  --success: #3ecf8e;
+  --warning: #f5a524;
+  --danger: #ff5c6c;
+  --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.6);
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --surface-0: #f4f5f7;
+  --surface-1: #ffffff;
+  --surface-2: #eef0f3;
+  --surface-3: #e2e5ea;
+  --border: #d9dde3;
+  --border-strong: #7f8796;
+  --text: #16181d;
+  --text-muted: #5b6270;
+  --brand: #c7400f;
+  --brand-hover: #ad360b;
+  --on-brand: #ffffff;
+  --playhead: var(--brand);
+  --focus: #c7400f;
+  --clip-video: #2a9d90;
+  --clip-audio: #6fae3d;
+  --clip-text: #e0a92e;
+  --clip-transition: #8f72f0;
+  --on-clip: #0e0f12;
+  --success: #17804f;
+  --warning: #9a610f;
+  --danger: #d7263d;
+  --shadow-popover: 0 8px 24px rgba(22, 24, 29, 0.16);
+  --shadow-dialog: 0 16px 48px rgba(22, 24, 29, 0.2);
+}
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+  --control-height: 28px;
+  --hit-target-min: 24px;
+  --track-height: 48px;
+  --ruler-height: 28px;
+  --panel-header-height: 36px;
+  --playhead-width: 2px;
+  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+
+.type-display {
+  font-family: var(--font-sans);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.type-title {
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.type-heading {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.type-body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+}
+
+.type-label {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+.type-caption {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+}
+
+.type-timecode {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+

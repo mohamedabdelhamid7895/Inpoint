@@ -1,0 +1,107 @@
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it } from 'vitest';
+import App from './App';
+import { emptyHistory } from './commands/history';
+import { createDemoProject } from './store/demoProject';
+import { useEditor } from './store/editorStore';
+
+const timeline = () => within(screen.getByRole('region', { name: 'Timeline' }));
+const clipButton = (name: string) => timeline().getAllByRole('button', { name: new RegExp(`^${name}`) })[0];
+
+beforeEach(() => {
+  useEditor.setState({ project: createDemoProject(), history: emptyHistory(), selection: [], playhead: 0, playing: false });
+});
+
+describe('App', () => {
+  it('renders the editor regions and tracks', () => {
+    render(<App />);
+    expect(screen.getByRole('region', { name: 'Timeline' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Track V1' })).toBeInTheDocument();
+    expect(clipButton('Interview.mp4')).toBeInTheDocument();
+  });
+
+  it('selects a clip on click and shows it in the inspector', () => {
+    render(<App />);
+    const clip = clipButton('City B-roll.mp4');
+    fireEvent.pointerDown(clip, { button: 0, clientX: 10 });
+    fireEvent.pointerUp(clip, { clientX: 10 });
+    expect(clip).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByText('Source in')).toBeInTheDocument();
+  });
+
+  it('deletes the selected clip with the keyboard and undoes it', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    useEditor.getState().select(['c-broll']);
+    await user.keyboard('{Delete}');
+    expect(timeline().queryByRole('button', { name: /^City B-roll/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('list', { name: 'Edit history' })).toHaveTextContent('Delete City B-roll.mp4');
+
+    await user.keyboard('{Control>}z{/Control}');
+    expect(clipButton('City B-roll.mp4')).toBeInTheDocument();
+  });
+
+  it('splits every clip under the playhead with S', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    useEditor.getState().setPlayhead(60); // 2s: Intro, Title and Music are under it
+    const before = Object.keys(useEditor.getState().project.clips).length;
+    await user.keyboard('s');
+    expect(Object.keys(useEditor.getState().project.clips).length).toBe(before + 3);
+    expect(useEditor.getState().history.past).toHaveLength(1);
+  });
+});
+
+describe('App: phase 2 editing', () => {
+  it('filters the media library by search', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const library = within(screen.getByRole('list', { name: 'Media files' }));
+    expect(library.getAllByRole('button')).toHaveLength(4);
+    await user.type(screen.getByRole('searchbox', { name: 'Search media' }), 'music');
+    expect(within(screen.getByRole('list', { name: 'Media files' })).getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('adds a library item to the timeline with Enter', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const item = within(screen.getByRole('list', { name: 'Media files' })).getByRole('button', { name: /^Intro\.mp4/ });
+    item.focus();
+    await user.keyboard('{Enter}');
+    expect(within(screen.getByRole('group', { name: 'Track V2' })).getByRole('button', { name: /^Intro\.mp4/ })).toBeInTheDocument();
+  });
+
+  it('nudges the selected clip with Alt+Arrow and ripple deletes with Shift+Delete', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    useEditor.getState().select(['c-broll']);
+    await user.keyboard('{Alt>}{ArrowRight}{/Alt}');
+    expect(useEditor.getState().project.clips['c-broll'].start).toBe(14 * 30 + 1);
+
+    useEditor.getState().select(['c-intro']);
+    await user.keyboard('{Shift>}{Delete}{/Shift}');
+    expect(useEditor.getState().project.clips['c-interview'].start).toBe(0);
+    expect(screen.getByRole('list', { name: 'Edit history' })).toHaveTextContent('Ripple delete Intro.mp4');
+  });
+});
+
+describe('App: playback', () => {
+  it('toggles play with Space and from the transport button', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.keyboard(' ');
+    expect(useEditor.getState().playing).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Pause' }));
+    expect(useEditor.getState().playing).toBe(false);
+    expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument();
+  });
+
+  it('restarts from the beginning when play is pressed at the end', () => {
+    useEditor.getState().setPlayhead(10_000);
+    useEditor.getState().togglePlay();
+    expect(useEditor.getState().playhead).toBe(0);
+    expect(useEditor.getState().playing).toBe(true);
+    useEditor.getState().setPlaying(false);
+  });
+});

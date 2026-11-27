@@ -1,0 +1,94 @@
+# Inpoint
+
+An open-source video editor that runs entirely in the browser. The timeline, renderer, transitions and colour pipeline are written by hand, with no ready-made editor library.
+
+**Live demo:** https://mohamedabdelhamid7895.github.io/Inpoint/
+
+> Inpoint is being built in public in six phases. Phases 1 (foundations), 2 (timeline) and 3 (preview engine) are done. See the [project spec](docs/rfc-0001-inpoint.md) for the full plan.
+
+## What works today
+
+- Editor layout: media library, preview, inspector and a multi-track timeline (text, video, audio)
+- Real-time WebGL2 preview: video, images and titles composited in track order, fitted to the project frame
+- Playback with play/pause, frame stepping and audio from your clips, kept in sync with the playhead
+- Autosave: the project and imported files are saved in your browser (IndexedDB) and come back after a reload
+- Import video, audio and images from the file picker or by dropping files on the library; Inpoint reads each file's length, size and a thumbnail, and reports files it can't use
+- Search the library, then drag media onto a track or press Enter to add it at the end; a busy spot moves the clip to the next free gap
+- Command bus with undo/redo: every edit is a serializable command, and a whole drag is merged into one undo step
+- Drag clips along a track or onto another track of the same kind, with snapping to clip edges and the playhead
+- Trim handles on both clip edges, with snapping, limited to the source media's length
+- Split at playhead (selected clips, or every clip under the playhead), delete and ripple delete
+- Keyboard editing: nudge clips by a frame or a second, move them between tracks, trim to the playhead
+- Timeline zoom, ruler scrubbing and frame-accurate playhead navigation
+- Keyboard shortcuts through a keymap system that is ready for Premiere Pro and Final Cut Pro keymaps
+- Edit history panel in the inspector
+- Dark and light themes from the [Inpoint design system](design/tokens.json)
+
+## Keyboard shortcuts
+
+| Action | Shortcut |
+| --- | --- |
+| Play / pause | Space |
+| Undo / Redo | ⌘Z / ⌘⇧Z (Ctrl on Windows and Linux) |
+| Split at playhead | S |
+| Delete selected clips | Delete or Backspace |
+| Ripple delete (close the gap) | ⇧Delete |
+| Move clip 1 frame / 1 second | ⌥← ⌥→ / ⇧⌥← ⇧⌥→ (Alt on Windows) |
+| Move clip to track above / below | ⌥↑ / ⌥↓ |
+| Trim clip start / end to playhead | Q / W |
+| Import media | ⌘I |
+| Select all / Clear selection | ⌘A / Esc |
+| Previous / next frame | ← / → |
+| Back / forward 1 second | ⇧← / ⇧→ |
+| Go to start / end | Home / End |
+| Zoom in / out | = / − |
+
+## Architecture
+
+```
+UI panels ──commands──▶ Command bus (undo/redo history) ──apply──▶ Project store
+                                                                     │
+                                       read state ◀──────────────────┘
+                                            ▼
+                    Render engine (WebGL2) ──────────▶ Preview canvas
+                                            └────────▶ Export worker (WebCodecs, phase 5)
+```
+
+- **Project model** (`src/model`): plain data, all times in integer frames so split and trim maths stay exact.
+- **Commands** (`src/commands`): `clip/add`, `clip/remove`, `clip/update` and `batch`. Each one can apply and revert itself. Factories such as `moveClip` and `splitClip` validate the edit (no overlaps, source limits) and return `null` when it isn't allowed.
+- **History** (`src/commands/history.ts`): capped at 200 steps; updates that share a merge key collapse into one step.
+- **Media** (`src/media`): reads metadata and thumbnails at import; the files themselves stay in a registry of object URLs, outside the serializable project.
+- **Engine** (`src/engine`): `activeLayers` finds what's on screen at a frame; `MediaPool` keeps one media element per clip and seeks or drift-corrects it against the playhead; `Renderer` draws the layers as textured quads in WebGL2. Export (phase 5) will call the same code.
+- **Persistence** (`src/persistence`): debounced autosave of the project JSON and the imported files to IndexedDB, restored on load.
+- **Store** (`src/store`): a small Zustand store; the UI only changes the project through `dispatch`.
+- **Shortcuts** (`src/shortcuts`): action ids mapped to key chords, with conflict detection for the rebinding UI.
+- **Design tokens** (`design/tokens.json` → `src/styles/tokens.css` via `npm run tokens`).
+
+## Roadmap
+
+1. ✅ Foundations: design system, project model, command bus, undo/redo
+2. ✅ Timeline: import, trim handles, moving clips between tracks, ripple delete, keyboard editing
+3. ✅ Preview engine: WebGL2 renderer, playback clock, audio sync, text layer, autosave
+4. Transitions, colour grading and presets
+5. Rebindable shortcuts with Premiere Pro and Final Cut Pro keymaps, WebCodecs export, AI voiceover (Kokoro in the browser, ElevenLabs with your own key)
+6. Performance and accessibility pass, demo video, launch
+
+Browser support: Chrome and Edge first, Safari 26+ supported. Export (phase 5) needs WebCodecs.
+
+## Development
+
+```bash
+npm install
+npm run dev            # start the editor
+npm test               # unit and component tests
+npm run test:coverage  # with coverage thresholds
+npm run lint
+npm run typecheck
+npm run build
+```
+
+Requires Node 22+.
+
+## License
+
+MIT

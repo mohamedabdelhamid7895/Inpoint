@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Inpoint is an open-source video editor that runs entirely in the browser." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap"
+      rel="stylesheet"
+    />
+    <title>Inpoint — browser video editor</title>
+    <style>
+      /* Shown until the app mounts, and left in place if the script fails to load. */
+      html { background: #0e0f12; color: #eceef2; font-family: system-ui, sans-serif; }
+      .boot { display: grid; place-content: center; gap: 8px; min-height: 100vh; padding: 24px; text-align: center; }
+      .boot p { margin: 0; color: #9aa1ae; font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="boot">
+        <strong>Loading Inpoint…</strong>
+        <p>If this message doesn't go away, the editor's script didn't load. Try a hard refresh.</p>
+        <noscript><p>Inpoint needs JavaScript to run.</p></noscript>
+      </div>
+    </div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

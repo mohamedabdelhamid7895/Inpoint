@@ -1,0 +1,146 @@
+import { useEffect, useRef, useState } from 'react';
+import { MediaPool } from '../../engine/mediaPool';
+import { Renderer } from '../../engine/renderer';
+import { containScale } from '../../engine/scene';
+import { framesToTimecode } from '../../model/time';
+import { projectDuration } from '../../model/types';
+import { defaultKeymap, formatChord, isMacPlatform } from '../../shortcuts/keymap';
+import { useEditor } from '../../store/editorStore';
+import { Button } from '../../ui/Button';
+import styles from './PreviewPanel.module.css';
+import { usePlayback } from './usePlayback';
+
+/**
+ * The real-time preview: a WebGL2 canvas at the project's aspect ratio. While playing it
+ * redraws every animation frame (video frames change); while paused it redraws when the
+ * project or playhead changes, or when a seek finishes.
+ */
+export function PreviewPanel() {
+  const project = useEditor((s) => s.project);
+  const playhead = useEditor((s) => s.playhead);
+  const playing = useEditor((s) => s.playing);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const engine = useRef<{ renderer: Renderer; pool: MediaPool; draw: () => void } | null>(null);
+  const [supported, setSupported] = useState(true);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+
+  usePlayback();
+
+  // Create the renderer and media pool once.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let renderer: Renderer | null = null;
+    try {
+      renderer = Renderer.create(canvas);
+    } catch {
+      renderer = null;
+    }
+    if (!renderer) {
+      setSupported(false);
+      return;
+    }
+    let scheduled = 0;
+    const r = renderer;
+    const pool = new MediaPool(() => draw());
+    function paint() {
+      scheduled = 0;
+      const { project: p, playhead: frame, playing: isPlaying } = useEditor.getState();
+      const items = pool.update(p, frame, isPlaying, canvas!.width, canvas!.height);
+      r.retain(new Set(items.map((i) => i.key)));
+      r.render(items);
+    }
+    function draw() {
+      if (!scheduled) scheduled = requestAnimationFrame(paint);
+    }
+    engine.current = { renderer: r, pool, draw };
+    const unsubscribe = useEditor.subscribe((state, prev) => {
+      if (state.project !== prev.project || state.playhead !== prev.playhead || state.playing !== prev.playing) draw();
+    });
+    draw();
+    return () => {
+      unsubscribe();
+      cancelAnimationFrame(scheduled);
+      pool.dispose();
+      r.dispose();
+      engine.current = null;
+    };
+  }, []);
+
+  // Keep redrawing while playing so new video frames reach the canvas.
+  useEffect(() => {
+    if (!playing) return;
+    let raf = 0;
+    const loop = () => {
+      engine.current?.draw();
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [playing]);
+
+  // Fit the canvas into the stage at the project's aspect ratio; render at device pixels.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const { width, height } = entry.contentRect;
+      const [sx, sy] = containScale(project.width, project.height, width, height);
+      setSize({ width: Math.floor(width * sx), height: Math.floor(height * sy) });
+    });
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [project.width, project.height]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !size.width) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.min(Math.round(size.width * dpr), project.width);
+    canvas.height = Math.min(Math.round(size.height * dpr), project.height);
+    engine.current?.draw();
+  }, [size, project.width, project.height]);
+
+  const duration = projectDuration(project);
+  const { setPlayhead, togglePlay } = useEditor.getState();
+  const isMac = isMacPlatform();
+  const key = (action: 'playback.toggle' | 'playhead.prevFrame' | 'playhead.nextFrame' | 'playhead.start') =>
+    formatChord(defaultKeymap.bindings[action][0], isMac);
+
+  return (
+    <section className={styles.area} aria-label="Preview">
+      <div ref={stageRef} className={styles.stage}>
+        <canvas
+          ref={canvasRef}
+          className={styles.canvas}
+          style={size.width ? { width: size.width, height: size.height } : undefined}
+          role="img"
+          aria-label={`Preview at ${framesToTimecode(playhead, project.fps)}`}
+        />
+        {!supported && (
+          <p className={`type-body ${styles.unsupported}`}>
+            This browser doesn't support WebGL2, so the preview can't be shown. Try a recent Chrome, Edge or Safari.
+          </p>
+        )}
+      </div>
+      <footer className={styles.footer}>
+        <div className={styles.transport}>
+          <Button variant="ghost" icon="skipStart" aria-label="Go to start" shortcut={key('playhead.start')} onClick={() => setPlayhead(0)} />
+          <Button variant="ghost" icon="stepBack" aria-label="Previous frame" shortcut={key('playhead.prevFrame')} onClick={() => setPlayhead(playhead - 1)} />
+          <Button
+            variant="secondary"
+            icon={playing ? 'pause' : 'play'}
+            aria-label={playing ? 'Pause' : 'Play'}
+            shortcut={key('playback.toggle')}
+            disabled={duration === 0}
+            onClick={togglePlay}
+          />
+          <Button variant="ghost" icon="stepForward" aria-label="Next frame" shortcut={key('playhead.nextFrame')} onClick={() => setPlayhead(playhead + 1)} />
+        </div>
+        <span className="type-timecode">{framesToTimecode(playhead, project.fps)}</span>
+        <span className={`type-timecode ${styles.muted}`}>{framesToTimecode(duration, project.fps)}</span>
+      </footer>
+    </section>
+  );
+}

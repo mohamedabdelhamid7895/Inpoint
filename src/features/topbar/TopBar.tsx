@@ -1,0 +1,69 @@
+import { newProject, useSaveStatus } from '../../persistence/session';
+import { defaultKeymap, formatChord, isMacPlatform } from '../../shortcuts/keymap';
+import { useEditor } from '../../store/editorStore';
+import { Button } from '../../ui/Button';
+import styles from './TopBar.module.css';
+
+interface TopBarProps {
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
+}
+
+export function TopBar({ theme, onToggleTheme }: TopBarProps) {
+  const name = useEditor((s) => s.project.name);
+  const canUndo = useEditor((s) => s.history.past.length > 0);
+  const canRedo = useEditor((s) => s.history.future.length > 0);
+  const undo = useEditor((s) => s.undo);
+  const redo = useEditor((s) => s.redo);
+  const save = useSaveStatus();
+  const isMac = isMacPlatform();
+  const saveLabel = { idle: '', saving: 'Saving…', saved: 'Saved in this browser', error: 'Not saved' }[save.status];
+  const chord = (action: 'edit.undo' | 'edit.redo') => formatChord(defaultKeymap.bindings[action][0], isMac);
+
+  return (
+    <header className={styles.bar}>
+      <div className={styles.brand}>
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+          <rect width="20" height="20" rx="4" fill="var(--brand)" />
+          <path d="M8 5H6v10h2M12 5v10" stroke="var(--on-brand)" strokeWidth="2" fill="none" />
+        </svg>
+        <span className="type-heading">Inpoint</span>
+        <span className={`${styles.divider} type-body`} aria-hidden="true">
+          /
+        </span>
+        <span className="type-body">{name}</span>
+        {saveLabel && (
+          <span
+            className={`type-caption ${styles.save}`}
+            data-status={save.status}
+            role="status"
+            title={save.message}
+          >
+            {saveLabel}
+          </span>
+        )}
+      </div>
+
+      <div className={styles.actions}>
+        <Button
+          variant="ghost"
+          icon="newFile"
+          aria-label="New project"
+          title="New project (the current one is replaced; undo can't bring it back)"
+          onClick={() => void newProject()}
+        />
+        <Button variant="ghost" icon="undo" aria-label="Undo" shortcut={chord('edit.undo')} disabled={!canUndo} onClick={undo} />
+        <Button variant="ghost" icon="redo" aria-label="Redo" shortcut={chord('edit.redo')} disabled={!canRedo} onClick={redo} />
+        <Button
+          variant="ghost"
+          icon={theme === 'dark' ? 'sun' : 'moon'}
+          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          onClick={onToggleTheme}
+        />
+        <Button variant="primary" icon="export" disabled title="Export arrives in phase 5">
+          Export
+        </Button>
+      </div>
+    </header>
+  );
+}

@@ -1,0 +1,88 @@
+import { useEffect, useState } from 'react';
+import { projectDuration } from './model/types';
+import { Inspector } from './features/inspector/Inspector';
+import { requestImport } from './features/library/libraryActions';
+import { MediaLibrary } from './features/library/MediaLibrary';
+import { PreviewPanel } from './features/preview/PreviewPanel';
+import {
+  deleteSelection,
+  moveSelectionToTrack,
+  nudgeSelection,
+  rippleDeleteSelection,
+  splitAtPlayhead,
+  trimSelectionToPlayhead,
+} from './features/timeline/editActions';
+import { Timeline } from './features/timeline/Timeline';
+import { TopBar } from './features/topbar/TopBar';
+import { defaultKeymap, formatChord, isMacPlatform, type ActionId } from './shortcuts/keymap';
+import { useShortcuts } from './shortcuts/useShortcuts';
+import { useEditor } from './store/editorStore';
+import styles from './App.module.css';
+
+type Theme = 'dark' | 'light';
+
+const readTheme = (): Theme => {
+  try {
+    return localStorage.getItem('inpoint.theme') === 'light' ? 'light' : 'dark';
+  } catch {
+    return 'dark';
+  }
+};
+
+const editor = () => useEditor.getState();
+const nudgePlayhead = (frames: number) => editor().setPlayhead(editor().playhead + frames);
+const zoomBy = (factor: number) => editor().setZoom(editor().pxPerSecond * factor);
+
+export default function App() {
+  const [theme, setTheme] = useState<Theme>(readTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem('inpoint.theme', theme);
+    } catch {
+      // Storage can be unavailable (private mode); the theme just won't persist.
+    }
+  }, [theme]);
+
+  const isMac = isMacPlatform();
+  const shortcutFor = (action: ActionId) => formatChord(defaultKeymap.bindings[action][0], isMac);
+
+  useShortcuts({
+    'edit.undo': () => editor().undo(),
+    'edit.redo': () => editor().redo(),
+    'edit.delete': deleteSelection,
+    'edit.rippleDelete': rippleDeleteSelection,
+    'edit.selectAll': () => editor().select(Object.keys(editor().project.clips)),
+    'edit.deselect': () => editor().select([]),
+    'timeline.split': splitAtPlayhead,
+    'timeline.zoomIn': () => zoomBy(1.25),
+    'timeline.zoomOut': () => zoomBy(1 / 1.25),
+    'clip.nudgeLeft': () => nudgeSelection(-1),
+    'clip.nudgeRight': () => nudgeSelection(1),
+    'clip.nudgeLeft1s': () => nudgeSelection(-editor().project.fps),
+    'clip.nudgeRight1s': () => nudgeSelection(editor().project.fps),
+    'clip.moveUp': () => moveSelectionToTrack(-1),
+    'clip.moveDown': () => moveSelectionToTrack(1),
+    'clip.trimStart': () => trimSelectionToPlayhead('start'),
+    'clip.trimEnd': () => trimSelectionToPlayhead('end'),
+    'media.import': requestImport,
+    'playback.toggle': () => editor().togglePlay(),
+    'playhead.prevFrame': () => nudgePlayhead(-1),
+    'playhead.nextFrame': () => nudgePlayhead(1),
+    'playhead.back1s': () => nudgePlayhead(-editor().project.fps),
+    'playhead.forward1s': () => nudgePlayhead(editor().project.fps),
+    'playhead.start': () => editor().setPlayhead(0),
+    'playhead.end': () => editor().setPlayhead(projectDuration(editor().project)),
+  });
+
+  return (
+    <div className={styles.app}>
+      <TopBar theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
+      <MediaLibrary importShortcut={shortcutFor('media.import')} />
+      <PreviewPanel />
+      <Inspector />
+      <Timeline onSplit={splitAtPlayhead} onDelete={deleteSelection} shortcutFor={shortcutFor} />
+    </div>
+  );
+}
