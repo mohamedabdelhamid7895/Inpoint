@@ -4,7 +4,7 @@ import { clipEnd } from '../../model/types';
 import { createDemoProject } from '../../store/demoProject';
 import { useEditor } from '../../store/editorStore';
 import { placeAsset } from '../library/libraryActions';
-import { moveSelectionToTrack, nudgeSelection, rippleDeleteSelection, splitAtPlayhead, trimSelectionToPlayhead } from './editActions';
+import { addTextAtPlayhead, moveSelectionToTrack, nudgeSelection, rippleDeleteSelection, splitAtPlayhead, trimSelectionToPlayhead } from './editActions';
 
 const state = () => useEditor.getState();
 const clip = (id: string) => state().project.clips[id];
@@ -74,5 +74,21 @@ describe('placeAsset', () => {
   it('refuses a track of the wrong kind', () => {
     expect(placeAsset('music', { trackId: 'V1', start: 0 })).toBe(false);
     expect(placeAsset('missing')).toBe(false);
+  });
+});
+
+describe('addTextAtPlayhead', () => {
+  it('adds a text clip at the playhead and selects it', () => {
+    state().setPlayhead(5 * 30);
+    expect(addTextAtPlayhead()).toBe(true);
+    const [id] = state().selection;
+    expect(clip(id)).toMatchObject({ trackId: 'T1', kind: 'text', start: 5 * 30 });
+  });
+
+  it('moves to the next free gap when the playhead is over another title', () => {
+    state().setPlayhead(2 * 30);
+    expect(addTextAtPlayhead()).toBe(true);
+    expect(clip(state().selection[0]).start).toBe(4 * 30);
+    expect(state().playhead).toBe(4 * 30);
   });
 });

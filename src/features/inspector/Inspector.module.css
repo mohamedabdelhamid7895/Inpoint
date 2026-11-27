@@ -51,3 +51,96 @@
   color: var(--text-muted);
   text-decoration: line-through;
 }
+
+.textEditor {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field > span:first-child,
+.field legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  color: var(--text-muted);
+}
+
+.value {
+  float: right;
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+.textarea {
+  width: 100%;
+  min-height: 72px;
+  padding: var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.range {
+  width: 100%;
+  accent-color: var(--brand);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-4);
+  align-items: end;
+}
+
+.color {
+  width: 48px;
+  height: var(--control-height);
+  padding: 2px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.segmented button {
+  height: var(--control-height);
+  border: 0;
+  border-left: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.segmented button:first-child {
+  border-left: 0;
+}
+
+.segmented button[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+@media (pointer: coarse) {
+  .segmented button,
+  .color {
+    height: 40px;
+  }
+}

@@ -24,7 +24,17 @@ export function createDemoProject(): Project {
       { id: 'A1', kind: 'audio', name: 'A1', clipIds: ['c-music'] },
     ],
     clips: {
-      title: { id: 'title', trackId: 'T1', kind: 'text', name: 'Title', assetId: null, start: s(1), inPoint: 0, outPoint: s(3) },
+      title: {
+        id: 'title',
+        trackId: 'T1',
+        kind: 'text',
+        name: 'Title',
+        assetId: null,
+        start: s(1),
+        inPoint: 0,
+        outPoint: s(3),
+        text: { content: 'Title', size: 9, color: '#ffffff', position: 'bottom' },
+      },
       'c-intro': { id: 'c-intro', trackId: 'V1', kind: 'video', name: 'Intro.mp4', assetId: 'intro', start: 0, inPoint: 0, outPoint: s(4) },
       'c-interview': { id: 'c-interview', trackId: 'V1', kind: 'video', name: 'Interview.mp4', assetId: 'interview', start: s(4), inPoint: s(2), outPoint: s(12) },
       'c-broll': { id: 'c-broll', trackId: 'V1', kind: 'video', name: 'City B-roll.mp4', assetId: 'broll', start: s(14), inPoint: 0, outPoint: s(5) },

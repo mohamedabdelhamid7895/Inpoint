@@ -132,3 +132,26 @@ describe('App: touch-friendly controls', () => {
     expect(useEditor.getState().pxPerSecond).toBeCloseTo(before);
   });
 });
+
+describe('App: writing text', () => {
+  it('adds a text clip and edits it from the inspector as one undo step', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    useEditor.getState().setPlayhead(5 * 30);
+    await user.click(screen.getByRole('button', { name: 'Add text' }));
+    const box = screen.getByRole('textbox', { name: 'Text' });
+    await user.clear(box);
+    await user.type(box, 'Welcome to Cairo');
+    const [id] = useEditor.getState().selection;
+    expect(useEditor.getState().project.clips[id].text?.content).toBe('Welcome to Cairo');
+    expect(clipButton('Welcome to Cairo')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Top' }));
+    expect(useEditor.getState().project.clips[id].text?.position).toBe('top');
+
+    // Undo the position change, then the whole burst of typing in one step.
+    useEditor.getState().undo();
+    useEditor.getState().undo();
+    expect(useEditor.getState().project.clips[id].text?.content).toBe('Title');
+  });
+});

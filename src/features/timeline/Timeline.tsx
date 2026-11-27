@@ -15,10 +15,11 @@ const TAIL_SECONDS = 10;
 interface TimelineProps {
   onSplit: () => void;
   onDelete: () => void;
-  shortcutFor: (action: 'timeline.split' | 'edit.delete' | 'timeline.zoomIn' | 'timeline.zoomOut') => string;
+  onAddText: () => void;
+  shortcutFor: (action: 'timeline.split' | 'edit.delete' | 'timeline.zoomIn' | 'timeline.zoomOut' | 'clip.addText') => string;
 }
 
-export function Timeline({ onSplit, onDelete, shortcutFor }: TimelineProps) {
+export function Timeline({ onSplit, onDelete, onAddText, shortcutFor }: TimelineProps) {
   const project = useEditor((s) => s.project);
   const playhead = useEditor((s) => s.playhead);
   const pxPerSecond = useEditor((s) => s.pxPerSecond);
@@ -142,6 +143,7 @@ export function Timeline({ onSplit, onDelete, shortcutFor }: TimelineProps) {
   return (
     <section className={styles.area} aria-label="Timeline">
       <div className={styles.toolbar} role="toolbar" aria-label="Timeline tools">
+        <Button variant="ghost" icon="text" aria-label="Add text" shortcut={shortcutFor('clip.addText')} onClick={onAddText} />
         <Button variant="ghost" icon="split" aria-label="Split at playhead" shortcut={shortcutFor('timeline.split')} onClick={onSplit} />
         <Button
           variant="ghost"

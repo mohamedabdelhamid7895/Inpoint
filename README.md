@@ -9,6 +9,7 @@ An open-source video editor that runs entirely in the browser. The timeline, ren
 ## What works today
 
 - Editor layout: media library, preview, inspector and a multi-track timeline (text, video, audio)
+- Write text on the video: add a text clip at the playhead (button or T), then type it in the inspector and set its size, colour and position (top, middle, bottom); several lines are fine and every edit can be undone
 - Real-time WebGL2 preview: video, images and titles composited in track order, fitted to the project frame
 - Playback with play/pause, frame stepping (hold to keep stepping) and audio from your clips, kept in sync with the playhead
 - Touch-friendly: bigger controls on touch screens, pinch to zoom the timeline, and the view follows the playhead
@@ -31,6 +32,7 @@ An open-source video editor that runs entirely in the browser. The timeline, ren
 | --- | --- |
 | Play / pause | Space |
 | Undo / Redo | ⌘Z / ⌘⇧Z (Ctrl on Windows and Linux) |
+| Add text at playhead | T |
 | Split at playhead | S |
 | Delete selected clips | Delete or Backspace |
 | Ripple delete (close the gap) | ⇧Delete |

@@ -1,5 +1,5 @@
 import { mediaUrl } from '../media/mediaRegistry';
-import { clipEnd, type Clip, type Id, type Project } from '../model/types';
+import { clipEnd, textStyleOf, type Clip, type Id, type Project } from '../model/types';
 import { slateCard, textCard } from './cards';
 import type { DrawItem } from './renderer';
 import { activeLayers, needsSeek, sourceTimeAt } from './scene';
@@ -155,8 +155,9 @@ export class MediaPool {
     for (const { clip } of activeLayers(project, frame)) {
       if (clip.kind === 'audio') continue;
       if (clip.kind === 'text') {
-        const card = textCard(clip.name, width, height);
-        items.push({ key: `text:${clip.name}:${width}x${height}`, source: card, width, height, dynamic: false });
+        const style = textStyleOf(clip);
+        const card = textCard(style, width, height);
+        items.push({ key: `text:${JSON.stringify(style)}:${width}x${height}`, source: card, width, height, dynamic: false });
         continue;
       }
       const asset = clip.assetId ? project.assets[clip.assetId] : undefined;

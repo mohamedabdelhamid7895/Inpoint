@@ -1,6 +1,6 @@
-import { moveClip, removeClips, rippleDelete, splitClip, trimEdgeTo } from '../../commands/clipCommands';
+import { addClip, moveClip, removeClips, rippleDelete, splitClip, textClip, trimEdgeTo } from '../../commands/clipCommands';
 import { applyCommand, type Command } from '../../commands/commands';
-import { adjacentTrack, clipAt } from '../../model/timeline';
+import { adjacentTrack, clipAt, firstFreeStart } from '../../model/timeline';
 import type { Id, Project } from '../../model/types';
 import { useEditor } from '../../store/editorStore';
 import { createId } from '../../utils/id';
@@ -80,4 +80,31 @@ export function trimSelectionToPlayhead(edge: 'start' | 'end'): boolean {
   const { selection, playhead } = useEditor.getState();
   const commands = forEachClip(selection, (p, id) => trimEdgeTo(p, id, edge, playhead));
   return dispatchAll(commands, `Trim ${commands.length} clips`);
+}
+
+/** Id of the inspector's text box, focused after adding a text clip. */
+export const TEXT_INPUT_ID = 'text-clip-content';
+
+/**
+ * Adds a text clip at the playhead on the first text track (or the next free gap there),
+ * selects it and puts the cursor in the inspector's text box, ready to type.
+ */
+export function addTextAtPlayhead(): boolean {
+  const { project, playhead, dispatch, select } = useEditor.getState();
+  const track = project.tracks.find((t) => t.kind === 'text');
+  if (!track) return false;
+  const draft = textClip(project, track.id, 0, createId('text'));
+  const start = firstFreeStart(project, track.id, playhead, draft.outPoint - draft.inPoint);
+  if (!dispatch(addClip(project, { ...draft, start }))) return false;
+  select([draft.id]);
+  // Show the new text in the preview while it's being written.
+  if (start !== playhead) useEditor.getState().setPlayhead(start);
+  requestAnimationFrame(() => {
+    const input = document.getElementById(TEXT_INPUT_ID) as HTMLTextAreaElement | null;
+    if (!input) return;
+    input.focus();
+    input.select();
+    input.scrollIntoView?.({ block: 'nearest' });
+  });
+  return true;
 }

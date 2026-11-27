@@ -1,5 +1,18 @@
 import { overlapsOnTrack } from '../model/timeline';
-import { clipDuration, clipEnd, IMAGE_CLIP_SECONDS, type Clip, type Id, type Project } from '../model/types';
+import {
+  clipDuration,
+  clipEnd,
+  DEFAULT_TEXT,
+  IMAGE_CLIP_SECONDS,
+  TEXT_SIZE_MAX,
+  TEXT_SIZE_MIN,
+  textLabel,
+  textStyleOf,
+  type Clip,
+  type Id,
+  type Project,
+  type TextStyle,
+} from '../model/types';
 import type { ClipPlacement, Command } from './commands';
 
 /**
@@ -166,5 +179,43 @@ export function clipFromAsset(
     start,
     inPoint: 0,
     outPoint: Math.max(1, length),
+  };
+}
+
+/** Default length of a new text clip, in seconds. */
+export const TEXT_CLIP_SECONDS = 3;
+
+/** Builds a new text clip; the caller places it with addClip. */
+export function textClip(project: Project, trackId: Id, start: number, id: Id, content = DEFAULT_TEXT.content): Clip {
+  const text: TextStyle = { ...DEFAULT_TEXT, content };
+  return {
+    id,
+    trackId,
+    kind: 'text',
+    name: textLabel(content),
+    assetId: null,
+    start,
+    inPoint: 0,
+    outPoint: TEXT_CLIP_SECONDS * project.fps,
+    text,
+  };
+}
+
+/** Changes a text clip's content or look. Size is kept within the allowed range. */
+export function updateText(project: Project, clipId: Id, patch: Partial<TextStyle>, mergeKey?: string): Command | null {
+  const clip = project.clips[clipId];
+  if (!clip || clip.kind !== 'text') return null;
+  const before = textStyleOf(clip);
+  const after: TextStyle = { ...before, ...patch };
+  after.size = Math.min(Math.max(after.size, TEXT_SIZE_MIN), TEXT_SIZE_MAX);
+  if (JSON.stringify(after) === JSON.stringify(before)) return null;
+  const label = patch.content !== undefined ? 'Edit text' : 'Style text';
+  return {
+    type: 'clip/text',
+    label,
+    clipId,
+    before: { name: clip.name, text: before },
+    after: { name: textLabel(after.content), text: after },
+    mergeKey,
   };
 }

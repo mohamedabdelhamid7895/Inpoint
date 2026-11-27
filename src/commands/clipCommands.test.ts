@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { applyCommand, revertCommand } from './commands';
-import { addClip, clipFromAsset, moveClip, removeClips, rippleDelete, splitClip, trimClip, trimEdgeTo } from './clipCommands';
-import { clipDuration, clipEnd, IMAGE_CLIP_SECONDS, type Clip } from '../model/types';
+import { addClip, clipFromAsset, moveClip, removeClips, rippleDelete, splitClip, TEXT_CLIP_SECONDS, textClip, trimClip, trimEdgeTo, updateText } from './clipCommands';
+import { emptyHistory, execute, undo } from './history';
+import { clipDuration, clipEnd, IMAGE_CLIP_SECONDS, textLabel, textStyleOf, type Clip } from '../model/types';
 import { createDemoProject } from '../store/demoProject';
 
 const project = createDemoProject();
@@ -158,5 +159,49 @@ describe('clipFromAsset', () => {
     const image = clipFromAsset(project, { id: 'img', name: 'Logo.png', kind: 'image', durationFrames: null }, 'V2', 0, 'b');
     expect(image.kind).toBe('video');
     expect(clipDuration(image)).toBe(IMAGE_CLIP_SECONDS * project.fps);
+  });
+});
+
+describe('text clips', () => {
+  it('builds a text clip with the default style', () => {
+    const clip = textClip(project, 'T1', 0, 't', 'Hello\nworld');
+    expect(clip.kind).toBe('text');
+    expect(clip.name).toBe('Hello');
+    expect(clip.text).toMatchObject({ content: 'Hello\nworld', position: 'bottom' });
+    expect(clipDuration(clip)).toBe(TEXT_CLIP_SECONDS * project.fps);
+  });
+
+  it('edits the text and the timeline label, and reverts exactly', () => {
+    const command = updateText(project, 'title', { content: '  \nOpening night' })!;
+    const next = applyCommand(project, command);
+    expect(next.clips.title.text?.content).toBe('  \nOpening night');
+    expect(next.clips.title.name).toBe('Opening night');
+    expect(revertCommand(next, command)).toEqual(project);
+  });
+
+  it('keeps the size in range and ignores edits that change nothing', () => {
+    const next = applyCommand(project, updateText(project, 'title', { size: 99 })!);
+    expect(next.clips.title.text?.size).toBe(20);
+    expect(updateText(project, 'title', { position: 'bottom' })).toBeNull();
+  });
+
+  it('only edits text clips', () => {
+    expect(updateText(project, 'c-intro', { content: 'x' })).toBeNull();
+    expect(updateText(project, 'missing', { content: 'x' })).toBeNull();
+  });
+
+  it('merges a burst of typing into one undo step', () => {
+    let state = { project, history: emptyHistory() };
+    for (const content of ['H', 'Hi', 'Hi!']) {
+      state = execute(state.project, state.history, updateText(state.project, 'title', { content }, 'typing-1')!);
+    }
+    expect(state.history.past).toHaveLength(1);
+    expect(undo(state.project, state.history)!.project).toEqual(project);
+  });
+
+  it('gives old text clips without a style a default one', () => {
+    const { text: _unused, ...legacy } = project.clips.title;
+    expect(textStyleOf(legacy).content).toBe('Title');
+    expect(textLabel('\n\n')).toBe('Empty text');
   });
 });

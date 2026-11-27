@@ -4,6 +4,8 @@
  * saved). Each card is drawn once and cached by its content.
  */
 
+import type { TextStyle } from '../model/types';
+
 const cache = new Map<string, HTMLCanvasElement>();
 const MAX_CACHE = 64;
 
@@ -26,20 +28,29 @@ function canvasOf(width: number, height: number) {
 
 const FONT = 'Inter, system-ui, sans-serif';
 
-/** A title over a transparent frame, sized to the project. */
-export function textCard(text: string, width: number, height: number): HTMLCanvasElement {
-  return remember(`text|${text}|${width}x${height}`, () => {
+/** Where a text block sits, as a fraction of the frame height (its anchor line). */
+const ANCHOR = { top: 0.1, center: 0.5, bottom: 0.88 } as const;
+
+/** A text clip over a transparent frame, sized to the project. Supports several lines. */
+export function textCard(style: TextStyle, width: number, height: number): HTMLCanvasElement {
+  return remember(`text|${JSON.stringify(style)}|${width}x${height}`, () => {
     const { canvas, ctx } = canvasOf(width, height);
     if (!ctx) return canvas;
-    const size = Math.round(height * 0.09);
+    const size = Math.max(1, Math.round((height * style.size) / 100));
+    const lineHeight = size * 1.2;
+    const lines = style.content.split('\n');
+    const block = lineHeight * lines.length;
+    // Top text hangs from its anchor, bottom text sits on it, centre text is centred on it.
+    const anchor = height * ANCHOR[style.position];
+    const firstLine =
+      style.position === 'top' ? anchor + lineHeight / 2 : style.position === 'bottom' ? anchor - block + lineHeight / 2 : anchor - block / 2 + lineHeight / 2;
     ctx.font = `600 ${size}px ${FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
     ctx.shadowBlur = size * 0.25;
-    ctx.fillStyle = '#ffffff';
-    // Lower third, where titles usually sit over footage.
-    ctx.fillText(text, width / 2, height * 0.8, width * 0.9);
+    ctx.fillStyle = style.color;
+    lines.forEach((line, i) => ctx.fillText(line, width / 2, firstLine + i * lineHeight, width * 0.9));
     return canvas;
   });
 }

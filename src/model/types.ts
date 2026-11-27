@@ -44,7 +44,32 @@ export interface Clip {
   inPoint: number;
   /** Frame where the source stops being used (exclusive). */
   outPoint: number;
+  /** Content and look of a text clip. */
+  text?: TextStyle;
 }
+
+export type TextPosition = 'top' | 'center' | 'bottom';
+
+export interface TextStyle {
+  /** What the clip says; may span several lines. */
+  content: string;
+  /** Font size as a percentage of the frame height. */
+  size: number;
+  /** Hex colour, e.g. "#ffffff". */
+  color: string;
+  position: TextPosition;
+}
+
+export const DEFAULT_TEXT: TextStyle = { content: 'Title', size: 9, color: '#ffffff', position: 'bottom' };
+export const TEXT_SIZE_MIN = 3;
+export const TEXT_SIZE_MAX = 20;
+
+/** A text clip's style; older projects stored only a name, which becomes the content. */
+export const textStyleOf = (clip: Clip): TextStyle => clip.text ?? { ...DEFAULT_TEXT, content: clip.name };
+
+/** The label a text clip shows on the timeline: its first non-empty line. */
+export const textLabel = (content: string): string =>
+  content.split('\n').map((line) => line.trim()).find(Boolean) ?? 'Empty text';
 
 export interface Track {
   id: Id;

@@ -1,5 +1,5 @@
 import { sortClipIds } from '../model/timeline';
-import type { Clip, Id, Project } from '../model/types';
+import type { Clip, Id, Project, TextStyle } from '../model/types';
 
 /**
  * Every change to a project is a Command: plain, serializable data that knows how to
@@ -22,7 +22,28 @@ export type Command =
       /** Updates with the same key merge into one undo step (one drag = one step). */
       mergeKey?: string;
     }
+  | {
+      type: 'clip/text';
+      label: string;
+      clipId: Id;
+      before: TextContent;
+      after: TextContent;
+      /** Edits with the same key merge, so a burst of typing is one undo step. */
+      mergeKey?: string;
+    }
   | { type: 'batch'; label: string; commands: Command[] };
+
+/** What a text edit changes: the text and the clip's timeline label. */
+export interface TextContent {
+  name: string;
+  text: TextStyle;
+}
+
+function withText(project: Project, clipId: Id, content: TextContent): Project {
+  const clip = project.clips[clipId];
+  if (!clip) return project;
+  return { ...project, clips: { ...project.clips, [clipId]: { ...clip, name: content.name, text: content.text } } };
+}
 
 function withClip(project: Project, clip: Clip): Project {
   const clips = { ...project.clips, [clip.id]: clip };
@@ -63,6 +84,8 @@ export function applyCommand(project: Project, command: Command): Project {
       return withoutClip(project, command.clip.id);
     case 'clip/update':
       return withPlacement(project, command.clipId, command.after);
+    case 'clip/text':
+      return withText(project, command.clipId, command.after);
     case 'batch':
       return command.commands.reduce(applyCommand, project);
   }
@@ -76,19 +99,30 @@ export function revertCommand(project: Project, command: Command): Project {
       return withClip(project, command.clip);
     case 'clip/update':
       return withPlacement(project, command.clipId, command.before);
+    case 'clip/text':
+      return withText(project, command.clipId, command.before);
     case 'batch':
       return [...command.commands].reverse().reduce(revertCommand, project);
   }
 }
 
 /**
- * Merges `next` into `previous` when both are updates of the same clip with the same
- * merge key: the result goes from the first update's `before` to the last one's `after`.
+ * Merges `next` into `previous` when both are updates (placement or text) of the same clip
+ * with the same merge key: the result goes from the first `before` to the last `after`.
  */
 export function mergeCommands(previous: Command, next: Command): Command | null {
   if (
     previous.type === 'clip/update' &&
     next.type === 'clip/update' &&
+    previous.mergeKey !== undefined &&
+    previous.mergeKey === next.mergeKey &&
+    previous.clipId === next.clipId
+  ) {
+    return { ...next, before: previous.before };
+  }
+  if (
+    previous.type === 'clip/text' &&
+    next.type === 'clip/text' &&
     previous.mergeKey !== undefined &&
     previous.mergeKey === next.mergeKey &&
     previous.clipId === next.clipId

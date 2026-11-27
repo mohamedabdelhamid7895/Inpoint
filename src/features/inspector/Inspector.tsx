@@ -3,6 +3,7 @@ import { clipDuration } from '../../model/types';
 import { useEditor } from '../../store/editorStore';
 import { Panel } from '../../ui/Panel';
 import styles from './Inspector.module.css';
+import { TextEditor } from './TextEditor';
 
 export function Inspector() {
   const project = useEditor((s) => s.project);
@@ -13,6 +14,12 @@ export function Inspector() {
 
   return (
     <Panel title="Inspector" className={styles.area}>
+      {clip?.kind === 'text' && (
+        <div className={styles.section}>
+          <TextEditor clip={clip} />
+        </div>
+      )}
+
       <div className={styles.section}>
         {clip ? (
           <dl className={styles.props}>
