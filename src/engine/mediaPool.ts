@@ -1,29 +1,48 @@
 import { mediaUrl } from '../media/mediaRegistry';
-import type { Clip, Id, Project } from '../model/types';
+import { clipEnd, type Clip, type Id, type Project } from '../model/types';
 import { slateCard, textCard } from './cards';
 import type { DrawItem } from './renderer';
 import { activeLayers, needsSeek, sourceTimeAt } from './scene';
 
 const PRELOAD_SECONDS = 2;
+/** While playing, don't seek the same element more often than this. */
+const MIN_SEEK_INTERVAL_MS = 500;
 
 interface MediaEntry {
   element: HTMLVideoElement | HTMLAudioElement;
   assetId: Id;
+  lastSeekMs: number;
 }
 
 /**
- * Keeps one media element per video or audio clip and syncs it to the playhead:
- * playing elements are corrected when they drift, paused ones are seeked to the exact
- * frame. It also turns the active layers into draw items for the renderer.
+ * What the playback clock should follow:
+ * - `media`: an element is playing; follow its time so picture and sound stay together
+ * - `waiting`: an active element is buffering or seeking; hold the clock
+ * - `free`: nothing with media is active; run on wall-clock time
+ */
+export type ClockSource = { kind: 'media'; frame: number } | { kind: 'waiting' } | { kind: 'free' };
+
+/**
+ * Keeps one media element per video or audio clip and syncs it to the playhead.
+ * While playing, the clock follows the media (see `clockSource`) and elements are only
+ * corrected when they drift; while paused, elements are seeked to the exact frame.
+ *
+ * Elements live in a hidden container inside the page: mobile browsers stop decoding
+ * video frames for elements that aren't in the document, which froze the preview.
  */
 export class MediaPool {
   private readonly media = new Map<Id, MediaEntry>();
   private readonly images = new Map<Id, HTMLImageElement>();
-  /** Called when a paused element finishes seeking or loading, so the preview can redraw. */
   private readonly onChange: () => void;
+  private readonly container: HTMLElement | null;
 
-  constructor(onChange: () => void) {
+  /**
+   * @param onChange called when a paused element finishes seeking or loading, so the preview can redraw
+   * @param container where media elements are attached (kept tiny and invisible)
+   */
+  constructor(onChange: () => void, container: HTMLElement | null = null) {
     this.onChange = onChange;
+    this.container = container;
   }
 
   private element(clip: Clip, url: string): MediaEntry {
@@ -35,11 +54,16 @@ export class MediaPool {
     if (!entry) {
       const element = document.createElement(clip.kind === 'audio' ? 'audio' : 'video');
       element.preload = 'auto';
-      if (element instanceof HTMLVideoElement) element.playsInline = true;
+      if (element instanceof HTMLVideoElement) {
+        element.playsInline = true;
+        element.setAttribute('playsinline', '');
+        element.disablePictureInPicture = true;
+      }
       element.addEventListener('seeked', this.onChange);
       element.addEventListener('loadeddata', this.onChange);
       element.src = url;
-      entry = { element, assetId: clip.assetId! };
+      this.container?.appendChild(element);
+      entry = { element, assetId: clip.assetId!, lastSeekMs: 0 };
       this.media.set(clip.id, entry);
     }
     return entry;
@@ -64,7 +88,23 @@ export class MediaPool {
     entry.element.removeEventListener('loadeddata', this.onChange);
     entry.element.removeAttribute('src');
     entry.element.load();
+    entry.element.remove();
     this.media.delete(clipId);
+  }
+
+  private play(element: HTMLMediaElement) {
+    void element.play().catch((error: unknown) => {
+      // Some mobile browsers refuse sound without a fresh tap; keep the picture moving muted.
+      if (error instanceof DOMException && error.name === 'NotAllowedError' && !element.muted) {
+        element.muted = true;
+        void element.play().catch(() => {});
+      }
+    });
+  }
+
+  private seek(entry: MediaEntry, time: number) {
+    entry.element.currentTime = time;
+    entry.lastSeekMs = performance.now();
   }
 
   /** Syncs every media element to `frame` and returns what to draw, bottom layer first. */
@@ -79,27 +119,34 @@ export class MediaPool {
       const asset = clip.assetId ? project.assets[clip.assetId] : undefined;
       const url = asset && asset.kind !== 'image' ? mediaUrl(asset.id) : undefined;
       if (!url) continue;
-      const active = clip.start <= frame && frame < clip.start + (clip.outPoint - clip.inPoint);
+      const active = clip.start <= frame && frame < clipEnd(clip);
       const upcoming = !active && clip.start > frame && clip.start - frame <= PRELOAD_SECONDS * fps;
       if (!active && !upcoming && !this.media.has(clip.id)) continue;
-      const { element } = this.element(clip, url);
+      const entry = this.element(clip, url);
+      const { element } = entry;
 
       if (!active) {
         if (!element.paused) element.pause();
-        if (upcoming && needsSeek(element.currentTime, clip.inPoint / fps, false, fps)) element.currentTime = clip.inPoint / fps;
+        if (upcoming && !element.seeking && needsSeek(element.currentTime, clip.inPoint / fps, false, fps)) {
+          this.seek(entry, clip.inPoint / fps);
+        }
         continue;
       }
       const target = sourceTimeAt(clip, frame, fps);
       if (playing) {
         if (element.paused) {
-          element.currentTime = target;
-          void element.play().catch(() => {});
-        } else if (needsSeek(element.currentTime, target, true, fps)) {
-          element.currentTime = target;
+          if (!element.seeking && needsSeek(element.currentTime, target, false, fps)) this.seek(entry, target);
+          this.play(element);
+        } else if (
+          !element.seeking &&
+          needsSeek(element.currentTime, target, true, fps) &&
+          performance.now() - entry.lastSeekMs > MIN_SEEK_INTERVAL_MS
+        ) {
+          this.seek(entry, target);
         }
       } else {
         if (!element.paused) element.pause();
-        if (!element.seeking && needsSeek(element.currentTime, target, false, fps)) element.currentTime = target;
+        if (!element.seeking && needsSeek(element.currentTime, target, false, fps)) this.seek(entry, target);
       }
     }
 
@@ -133,6 +180,23 @@ export class MediaPool {
       }
     }
     return items;
+  }
+
+  /** What the playback clock should follow at `frame` (see ClockSource). */
+  clockSource(project: Project, frame: number): ClockSource {
+    let waiting = false;
+    for (const [clipId, { element }] of this.media) {
+      const clip = project.clips[clipId];
+      if (!clip || frame < clip.start || frame >= clipEnd(clip)) continue;
+      if (!element.paused && !element.seeking && element.readyState >= 3) {
+        const mediaFrame = clip.start + element.currentTime * project.fps - clip.inPoint;
+        // Ignore an element that's still far off (it is about to be corrected).
+        if (Math.abs(mediaFrame - frame) < project.fps) return { kind: 'media', frame: mediaFrame };
+      } else if (element.seeking || element.readyState < 3) {
+        waiting = true;
+      }
+    }
+    return waiting ? { kind: 'waiting' } : { kind: 'free' };
   }
 
   pauseAll() {

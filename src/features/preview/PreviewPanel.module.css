@@ -55,3 +55,20 @@
 .muted {
   color: var(--text-muted);
 }
+
+.media {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  overflow: hidden;
+  opacity: 0.01;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.media video {
+  width: 2px;
+  height: 2px;
+}

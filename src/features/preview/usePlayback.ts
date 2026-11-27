@@ -1,30 +1,29 @@
 import { useEffect } from 'react';
-import { clockFrame } from '../../engine/scene';
+import { readClockSource, tickClock, type ClockState } from '../../engine/playbackClock';
 import { projectDuration } from '../../model/types';
 import { useEditor } from '../../store/editorStore';
 
 /**
- * Drives the playhead while playing. The clock is anchored to a frame and a time;
- * if something else moves the playhead (a scrub, a shortcut), it re-anchors there.
+ * Drives the playhead while playing. The clock follows the media that's actually
+ * playing, holds while it buffers, and otherwise runs on wall-clock time. If something
+ * else moves the playhead (a scrub, a shortcut), it re-anchors there.
  */
 export function usePlayback(): void {
   const playing = useEditor((s) => s.playing);
 
   useEffect(() => {
     if (!playing) return;
-    let anchorFrame = useEditor.getState().playhead;
-    let anchorMs = performance.now();
-    let lastSet = anchorFrame;
+    let state: ClockState = { anchorFrame: useEditor.getState().playhead, anchorMs: performance.now(), waitingSinceMs: null };
+    let lastSet = state.anchorFrame;
     let raf = 0;
 
     const tick = (now: number) => {
       const { playhead, project, setPlayhead, setPlaying } = useEditor.getState();
-      if (playhead !== lastSet) {
-        anchorFrame = playhead;
-        anchorMs = now;
-      }
+      if (playhead !== lastSet) state = { anchorFrame: playhead, anchorMs: now, waitingSinceMs: null };
+      const next = tickClock(state, readClockSource(playhead), playhead, now, project.fps);
+      state = next.state;
       const end = projectDuration(project);
-      const frame = Math.floor(clockFrame(anchorFrame, anchorMs, now, project.fps));
+      const frame = Math.floor(next.frame);
       if (frame >= end) {
         setPlayhead(end);
         setPlaying(false);

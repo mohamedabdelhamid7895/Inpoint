@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MediaPool } from '../../engine/mediaPool';
+import { setClockProvider } from '../../engine/playbackClock';
 import { Renderer } from '../../engine/renderer';
 import { containScale } from '../../engine/scene';
 import { framesToTimecode } from '../../model/time';
@@ -21,6 +22,7 @@ export function PreviewPanel() {
   const playing = useEditor((s) => s.playing);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const mediaRef = useRef<HTMLDivElement>(null);
   const engine = useRef<{ renderer: Renderer; pool: MediaPool; draw: () => void } | null>(null);
   const [supported, setSupported] = useState(true);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -43,7 +45,8 @@ export function PreviewPanel() {
     }
     let scheduled = 0;
     const r = renderer;
-    const pool = new MediaPool(() => draw());
+    const pool = new MediaPool(() => draw(), mediaRef.current);
+    setClockProvider((frame) => pool.clockSource(useEditor.getState().project, frame));
     function paint() {
       scheduled = 0;
       const { project: p, playhead: frame, playing: isPlaying } = useEditor.getState();
@@ -56,11 +59,19 @@ export function PreviewPanel() {
     }
     engine.current = { renderer: r, pool, draw };
     const unsubscribe = useEditor.subscribe((state, prev) => {
+      // Start media right away when play is pressed: this runs inside the tap or key
+      // handler, which mobile browsers require before they let media play with sound.
+      if (state.playing && !prev.playing) {
+        cancelAnimationFrame(scheduled);
+        paint();
+        return;
+      }
       if (state.project !== prev.project || state.playhead !== prev.playhead || state.playing !== prev.playing) draw();
     });
     draw();
     return () => {
       unsubscribe();
+      setClockProvider(null);
       cancelAnimationFrame(scheduled);
       pool.dispose();
       r.dispose();
@@ -118,6 +129,8 @@ export function PreviewPanel() {
           role="img"
           aria-label={`Preview at ${framesToTimecode(playhead, project.fps)}`}
         />
+        {/* Media elements live here: in the page, but tiny and invisible. */}
+        <div ref={mediaRef} className={styles.media} aria-hidden="true" />
         {!supported && (
           <p className={`type-body ${styles.unsupported}`}>
             This browser doesn't support WebGL2, so the preview can't be shown. Try a recent Chrome, Edge or Safari.

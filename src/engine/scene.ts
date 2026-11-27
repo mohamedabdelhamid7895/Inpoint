@@ -45,6 +45,3 @@ export function needsSeek(current: number, target: number, playing: boolean, fps
   return Math.abs(current - target) > tolerance;
 }
 
-/** Playback position for a clock anchored at (`anchorFrame`, `anchorMs`). */
-export const clockFrame = (anchorFrame: number, anchorMs: number, nowMs: number, fps: number): number =>
-  anchorFrame + ((nowMs - anchorMs) / 1000) * fps;

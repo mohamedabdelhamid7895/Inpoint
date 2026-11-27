@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDemoProject } from '../store/demoProject';
-import { activeLayers, clockFrame, containScale, needsSeek, sourceTimeAt } from './scene';
+import { activeLayers, containScale, needsSeek, sourceTimeAt } from './scene';
 
 const project = createDemoProject();
 
@@ -41,7 +41,7 @@ describe('containScale', () => {
   });
 });
 
-describe('sync and clock', () => {
+describe('sync', () => {
   it('only seeks a playing element when it drifts noticeably', () => {
     expect(needsSeek(1.0, 1.1, true, 30)).toBe(false);
     expect(needsSeek(1.0, 1.3, true, 30)).toBe(true);
@@ -50,10 +50,5 @@ describe('sync and clock', () => {
   it('seeks a paused element to within half a frame', () => {
     expect(needsSeek(1.0, 1.01, false, 30)).toBe(false);
     expect(needsSeek(1.0, 1.02, false, 30)).toBe(true);
-  });
-
-  it('advances frames with wall-clock time', () => {
-    expect(clockFrame(100, 1000, 2000, 30)).toBe(130);
-    expect(clockFrame(0, 0, 500, 25)).toBe(12.5);
   });
 });
