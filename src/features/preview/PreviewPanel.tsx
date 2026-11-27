@@ -50,8 +50,8 @@ export function PreviewPanel() {
     setClockProvider((frame) => pool.clockSource(useEditor.getState().project, frame));
     function paint() {
       scheduled = 0;
-      const { project: p, playhead: frame, playing: isPlaying } = useEditor.getState();
-      const items = pool.update(p, frame, isPlaying, canvas!.width, canvas!.height);
+      const { project: p, playhead: frame, playing: isPlaying, showOriginal } = useEditor.getState();
+      const items = pool.update(p, frame, isPlaying, canvas!.width, canvas!.height, showOriginal);
       r.retain(new Set(items.map((i) => i.key)));
       r.render(items);
     }
@@ -67,7 +67,14 @@ export function PreviewPanel() {
         paint();
         return;
       }
-      if (state.project !== prev.project || state.playhead !== prev.playhead || state.playing !== prev.playing) draw();
+      if (
+        state.project !== prev.project ||
+        state.playhead !== prev.playhead ||
+        state.playing !== prev.playing ||
+        state.showOriginal !== prev.showOriginal
+      ) {
+        draw();
+      }
     });
     draw();
     return () => {

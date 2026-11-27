@@ -6,6 +6,7 @@ import { MediaLibrary } from './features/library/MediaLibrary';
 import { PreviewPanel } from './features/preview/PreviewPanel';
 import {
   addTextAtPlayhead,
+  addTransitionAtCut,
   deleteSelection,
   moveSelectionToTrack,
   nudgeSelection,
@@ -67,6 +68,7 @@ export default function App() {
     'clip.moveUp': () => moveSelectionToTrack(-1),
     'clip.moveDown': () => moveSelectionToTrack(1),
     'clip.addText': addTextAtPlayhead,
+    'clip.addTransition': addTransitionAtCut,
     'clip.trimStart': () => trimSelectionToPlayhead('start'),
     'clip.trimEnd': () => trimSelectionToPlayhead('end'),
     'media.import': requestImport,
@@ -85,7 +87,7 @@ export default function App() {
       <MediaLibrary importShortcut={shortcutFor('media.import')} />
       <PreviewPanel />
       <Inspector />
-      <Timeline onSplit={splitAtPlayhead} onDelete={deleteSelection} onAddText={addTextAtPlayhead} shortcutFor={shortcutFor} />
+      <Timeline onSplit={splitAtPlayhead} onDelete={deleteSelection} onAddText={addTextAtPlayhead} onAddTransition={addTransitionAtCut} shortcutFor={shortcutFor} />
     </div>
   );
 }

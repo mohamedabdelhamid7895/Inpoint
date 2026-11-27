@@ -219,3 +219,20 @@
   border-radius: 0 0 var(--radius-sm) var(--radius-sm);
   background: var(--playhead);
 }
+
+/* Transition into a clip: a striped band from the cut, as long as the transition. */
+.transition {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  max-width: 100%;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--clip-transition) 0 4px,
+    color-mix(in srgb, var(--clip-transition) 55%, transparent) 4px 8px
+  );
+  border-right: 2px solid var(--clip-transition);
+  pointer-events: none;
+  z-index: 1;
+}

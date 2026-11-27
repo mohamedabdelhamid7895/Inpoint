@@ -1,8 +1,14 @@
 import { overlapsOnTrack } from '../model/timeline';
 import {
+  clampGrade,
   clipDuration,
   clipEnd,
   DEFAULT_TEXT,
+  gradeOf,
+  isNeutralGrade,
+  MAX_TRANSITION_SECONDS,
+  type ColorGrade,
+  type Transition,
   IMAGE_CLIP_SECONDS,
   TEXT_SIZE_MAX,
   TEXT_SIZE_MIN,
@@ -216,6 +222,59 @@ export function updateText(project: Project, clipId: Id, patch: Partial<TextStyl
     clipId,
     before: { name: clip.name, text: before },
     after: { name: textLabel(after.content), text: after },
+    mergeKey,
+  };
+}
+
+/**
+ * Sets a video or image clip's colour grade. A patch changes some controls; `null`
+ * resets the clip to its original colours.
+ */
+export function setGrade(
+  project: Project,
+  clipId: Id,
+  patch: Partial<ColorGrade> | null,
+  options: { label?: string; mergeKey?: string } = {},
+): Command | null {
+  const clip = project.clips[clipId];
+  if (!clip || (clip.kind !== 'video' || !clip.assetId)) return null;
+  const current = gradeOf(clip);
+  const next = patch === null ? null : clampGrade({ ...current, ...patch });
+  const after = next && !isNeutralGrade(next) ? next : null;
+  if (JSON.stringify(after) === JSON.stringify(clip.grade ?? null)) return null;
+  return {
+    type: 'clip/props',
+    label: options.label ?? (patch === null ? 'Reset colour' : 'Adjust colour'),
+    clipId,
+    before: { grade: clip.grade ?? null },
+    after: { grade: after },
+    mergeKey: options.mergeKey,
+  };
+}
+
+/** Longest a transition into this clip can be: its own length, capped at a few seconds. */
+export const maxTransitionFrames = (project: Project, clip: Clip): number =>
+  Math.max(1, Math.min(clipDuration(clip), MAX_TRANSITION_SECONDS * project.fps));
+
+/** Sets or removes the transition into a clip from the clip before it. */
+export function setTransition(
+  project: Project,
+  clipId: Id,
+  transition: Transition | null,
+  mergeKey?: string,
+): Command | null {
+  const clip = project.clips[clipId];
+  if (!clip || clip.kind !== 'video') return null;
+  const after = transition
+    ? { type: transition.type, duration: Math.round(Math.min(Math.max(transition.duration, 1), maxTransitionFrames(project, clip))) }
+    : null;
+  if (JSON.stringify(after) === JSON.stringify(clip.transitionIn ?? null)) return null;
+  return {
+    type: 'clip/props',
+    label: after ? (clip.transitionIn ? 'Change transition' : 'Add transition') : 'Remove transition',
+    clipId,
+    before: { transitionIn: clip.transitionIn ?? null },
+    after: { transitionIn: after },
     mergeKey,
   };
 }

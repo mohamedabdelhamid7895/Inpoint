@@ -5,6 +5,7 @@ import { Icon } from '../../ui/Icon';
 import { projectDuration } from '../../model/types';
 import { useEditor } from '../../store/editorStore';
 import { Button } from '../../ui/Button';
+import { effectiveTransition } from '../../engine/scene';
 import { ClipView } from './ClipView';
 import { Ruler } from './Ruler';
 import styles from './Timeline.module.css';
@@ -16,10 +17,13 @@ interface TimelineProps {
   onSplit: () => void;
   onDelete: () => void;
   onAddText: () => void;
-  shortcutFor: (action: 'timeline.split' | 'edit.delete' | 'timeline.zoomIn' | 'timeline.zoomOut' | 'clip.addText') => string;
+  onAddTransition: () => void;
+  shortcutFor: (
+    action: 'timeline.split' | 'edit.delete' | 'timeline.zoomIn' | 'timeline.zoomOut' | 'clip.addText' | 'clip.addTransition',
+  ) => string;
 }
 
-export function Timeline({ onSplit, onDelete, onAddText, shortcutFor }: TimelineProps) {
+export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, shortcutFor }: TimelineProps) {
   const project = useEditor((s) => s.project);
   const playhead = useEditor((s) => s.playhead);
   const pxPerSecond = useEditor((s) => s.pxPerSecond);
@@ -144,6 +148,14 @@ export function Timeline({ onSplit, onDelete, onAddText, shortcutFor }: Timeline
     <section className={styles.area} aria-label="Timeline">
       <div className={styles.toolbar} role="toolbar" aria-label="Timeline tools">
         <Button variant="ghost" icon="text" aria-label="Add text" shortcut={shortcutFor('clip.addText')} onClick={onAddText} />
+        <Button
+          variant="ghost"
+          icon="transition"
+          aria-label="Add transition"
+          shortcut={shortcutFor('clip.addTransition')}
+          title={`Add a crossfade at the nearest cut (${shortcutFor('clip.addTransition')})`}
+          onClick={onAddTransition}
+        />
         <Button variant="ghost" icon="split" aria-label="Split at playhead" shortcut={shortcutFor('timeline.split')} onClick={onSplit} />
         <Button
           variant="ghost"
@@ -229,7 +241,16 @@ export function Timeline({ onSplit, onDelete, onAddText, shortcutFor }: Timeline
               >
                 {track.clipIds.map((id) => {
                   const clip = project.clips[id];
-                  return clip ? <ClipView key={id} clip={clip} selected={selection.includes(id)} /> : null;
+                  if (!clip) return null;
+                  const effect = effectiveTransition(project, clip);
+                  return (
+                    <ClipView
+                      key={id}
+                      clip={clip}
+                      selected={selection.includes(id)}
+                      transitionWidth={effect ? toPx(effect.transition.duration) : 0}
+                    />
+                  );
                 })}
               </div>
             ))}

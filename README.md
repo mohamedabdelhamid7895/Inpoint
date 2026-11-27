@@ -4,11 +4,13 @@ An open-source video editor that runs entirely in the browser. The timeline, ren
 
 **Live demo:** https://mohamedabdelhamid7895.github.io/Inpoint/
 
-> Inpoint is being built in public in six phases. Phases 1 (foundations), 2 (timeline) and 3 (preview engine) are done. See the [project spec](docs/rfc-0001-inpoint.md) for the full plan.
+> Inpoint is being built in public in six phases. Phases 1 to 4 are done: foundations, timeline, preview engine, and transitions with colour. See the [project spec](docs/rfc-0001-inpoint.md) for the full plan.
 
 ## What works today
 
 - Editor layout: media library, preview, inspector and a multi-track timeline (text, video, audio)
+- Transitions between clips that touch on a track: crossfade, dip to black, wipe, slide and zoom, with adjustable length; the outgoing clip keeps playing through the blend, and the timeline marks each transition
+- Colour grading per clip: exposure, contrast, saturation, temperature, tint, highlights, shadows and vignette, done in a WebGL shader; one-click presets (Cinematic, Punchy, Vintage, Faded, Warm, Cool, Black & white), your own saved presets, reset, and a Compare toggle to see the original
 - Write text on the video: add a text clip at the playhead (button or T), then type it in the inspector and set its size, colour and position (top, middle, bottom); several lines are fine and every edit can be undone
 - Real-time WebGL2 preview: video, images and titles composited in track order, fitted to the project frame
 - Playback with play/pause, frame stepping (hold to keep stepping) and audio from your clips, kept in sync with the playhead
@@ -33,6 +35,7 @@ An open-source video editor that runs entirely in the browser. The timeline, ren
 | Play / pause | Space |
 | Undo / Redo | ⌘Z / ⌘⇧Z (Ctrl on Windows and Linux) |
 | Add text at playhead | T |
+| Add a crossfade at the nearest cut | ⇧T |
 | Split at playhead | S |
 | Delete selected clips | Delete or Backspace |
 | Ripple delete (close the gap) | ⇧Delete |
@@ -61,7 +64,7 @@ UI panels ──commands──▶ Command bus (undo/redo history) ──apply─
 - **Commands** (`src/commands`): `clip/add`, `clip/remove`, `clip/update` and `batch`. Each one can apply and revert itself. Factories such as `moveClip` and `splitClip` validate the edit (no overlaps, source limits) and return `null` when it isn't allowed.
 - **History** (`src/commands/history.ts`): capped at 200 steps; updates that share a merge key collapse into one step.
 - **Media** (`src/media`): reads metadata and thumbnails at import; the files themselves stay in a registry of object URLs, outside the serializable project.
-- **Engine** (`src/engine`): `activeLayers` finds what's on screen at a frame; `MediaPool` keeps one media element per clip and seeks or drift-corrects it against the playhead; `Renderer` draws the layers as textured quads in WebGL2. Export (phase 5) will call the same code.
+- **Engine** (`src/engine`): `activeLayers` finds what's on screen at a frame; `MediaPool` keeps one media element per clip and seeks or drift-corrects it against the playhead; `Renderer` draws the layers as textured quads in WebGL2, with one fragment shader for the colour grade and the transition (opacity, brightness, wipe edge), and a vertex offset and scale for slides and zooms. Export (phase 5) will call the same code.
 - **Persistence** (`src/persistence`): debounced autosave of the project JSON and the imported files to IndexedDB, restored on load.
 - **Store** (`src/store`): a small Zustand store; the UI only changes the project through `dispatch`.
 - **Shortcuts** (`src/shortcuts`): action ids mapped to key chords, with conflict detection for the rebinding UI.
@@ -72,7 +75,7 @@ UI panels ──commands──▶ Command bus (undo/redo history) ──apply─
 1. ✅ Foundations: design system, project model, command bus, undo/redo
 2. ✅ Timeline: import, trim handles, moving clips between tracks, ripple delete, keyboard editing
 3. ✅ Preview engine: WebGL2 renderer, playback clock, audio sync, text layer, autosave
-4. Transitions, colour grading and presets
+4. ✅ Transitions, colour grading and presets
 5. Rebindable shortcuts with Premiere Pro and Final Cut Pro keymaps, WebCodecs export, AI voiceover (Kokoro in the browser, ElevenLabs with your own key)
 6. Performance and accessibility pass, demo video, launch
 

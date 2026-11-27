@@ -13,6 +13,8 @@ export interface EditorState {
   playhead: number;
   /** True while the preview is playing. */
   playing: boolean;
+  /** Before/after compare: draw clips without their colour grades. */
+  showOriginal: boolean;
   /** Timeline zoom in pixels per second. */
   pxPerSecond: number;
 
@@ -23,6 +25,7 @@ export interface EditorState {
   select: (ids: Id[]) => void;
   setPlayhead: (frame: number) => void;
   setPlaying: (playing: boolean) => void;
+  setShowOriginal: (showOriginal: boolean) => void;
   togglePlay: () => void;
   setZoom: (pxPerSecond: number) => void;
   /** Adds imported media to the project. Imports aren't part of the undo history. */
@@ -41,6 +44,7 @@ export const createEditorStore = (project: Project = createDemoProject()) =>
     selection: [],
     playhead: 0,
     playing: false,
+    showOriginal: false,
     pxPerSecond: 60,
 
     dispatch: (command) => {
@@ -68,6 +72,7 @@ export const createEditorStore = (project: Project = createDemoProject()) =>
       set({ playhead: clamp(Math.round(frame), 0, max) });
     },
     setPlaying: (playing) => set({ playing: playing && projectDuration(get().project) > 0 }),
+    setShowOriginal: (showOriginal) => set({ showOriginal }),
     togglePlay: () => {
       const { playing, playhead, project } = get();
       const end = projectDuration(project);

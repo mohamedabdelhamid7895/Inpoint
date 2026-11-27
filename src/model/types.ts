@@ -46,7 +46,83 @@ export interface Clip {
   outPoint: number;
   /** Content and look of a text clip. */
   text?: TextStyle;
+  /** Colour grade of a video or image clip. Absent means untouched. */
+  grade?: ColorGrade;
+  /** Transition from the clip just before this one on the same track. */
+  transitionIn?: Transition;
 }
+
+export interface ColorGrade {
+  /** Stops of light, -2 to 2. */
+  exposure: number;
+  /** The rest run -1 to 1, except vignette (0 to 1). 0 means no change. */
+  contrast: number;
+  saturation: number;
+  temperature: number;
+  tint: number;
+  highlights: number;
+  shadows: number;
+  vignette: number;
+}
+
+export type GradeKey = keyof ColorGrade;
+
+export const NEUTRAL_GRADE: ColorGrade = {
+  exposure: 0,
+  contrast: 0,
+  saturation: 0,
+  temperature: 0,
+  tint: 0,
+  highlights: 0,
+  shadows: 0,
+  vignette: 0,
+};
+
+/** Slider ranges for each grade control. */
+export const GRADE_RANGES: Record<GradeKey, { min: number; max: number; step: number }> = {
+  exposure: { min: -2, max: 2, step: 0.05 },
+  contrast: { min: -1, max: 1, step: 0.01 },
+  saturation: { min: -1, max: 1, step: 0.01 },
+  temperature: { min: -1, max: 1, step: 0.01 },
+  tint: { min: -1, max: 1, step: 0.01 },
+  highlights: { min: -1, max: 1, step: 0.01 },
+  shadows: { min: -1, max: 1, step: 0.01 },
+  vignette: { min: 0, max: 1, step: 0.01 },
+};
+
+export const gradeOf = (clip: Clip): ColorGrade => ({ ...NEUTRAL_GRADE, ...clip.grade });
+
+export const isNeutralGrade = (grade: ColorGrade): boolean =>
+  (Object.keys(NEUTRAL_GRADE) as GradeKey[]).every((k) => Math.abs(grade[k]) < 1e-6);
+
+/** Keeps every value inside its range. */
+export function clampGrade(grade: ColorGrade): ColorGrade {
+  const out = { ...grade };
+  for (const key of Object.keys(GRADE_RANGES) as GradeKey[]) {
+    const { min, max } = GRADE_RANGES[key];
+    out[key] = Math.min(Math.max(Number.isFinite(out[key]) ? out[key] : 0, min), max);
+  }
+  return out;
+}
+
+export type TransitionType = 'crossfade' | 'dip' | 'wipe' | 'slide' | 'zoom';
+
+export const TRANSITION_TYPES: { value: TransitionType; label: string }[] = [
+  { value: 'crossfade', label: 'Crossfade' },
+  { value: 'dip', label: 'Dip to black' },
+  { value: 'wipe', label: 'Wipe' },
+  { value: 'slide', label: 'Slide' },
+  { value: 'zoom', label: 'Zoom' },
+];
+
+export interface Transition {
+  type: TransitionType;
+  /** Length in frames, starting at the cut. */
+  duration: number;
+}
+
+/** Longest transition, in seconds. */
+export const MAX_TRANSITION_SECONDS = 3;
 
 export type TextPosition = 'top' | 'center' | 'bottom';
 

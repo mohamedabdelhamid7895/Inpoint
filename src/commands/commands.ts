@@ -1,5 +1,5 @@
 import { sortClipIds } from '../model/timeline';
-import type { Clip, Id, Project, TextStyle } from '../model/types';
+import type { Clip, ColorGrade, Id, Project, TextStyle, Transition } from '../model/types';
 
 /**
  * Every change to a project is a Command: plain, serializable data that knows how to
@@ -31,7 +31,37 @@ export type Command =
       /** Edits with the same key merge, so a burst of typing is one undo step. */
       mergeKey?: string;
     }
+  | {
+      type: 'clip/props';
+      label: string;
+      clipId: Id;
+      before: ClipProps;
+      after: ClipProps;
+      /** Edits with the same key merge (one slider drag = one undo step). */
+      mergeKey?: string;
+    }
   | { type: 'batch'; label: string; commands: Command[] };
+
+/** Clip properties set by the colour and transition controls; null removes one. */
+export interface ClipProps {
+  grade?: ColorGrade | null;
+  transitionIn?: Transition | null;
+}
+
+function withProps(project: Project, clipId: Id, props: ClipProps): Project {
+  const clip = project.clips[clipId];
+  if (!clip) return project;
+  const next: Clip = { ...clip };
+  if ('grade' in props) {
+    if (props.grade) next.grade = props.grade;
+    else delete next.grade;
+  }
+  if ('transitionIn' in props) {
+    if (props.transitionIn) next.transitionIn = props.transitionIn;
+    else delete next.transitionIn;
+  }
+  return { ...project, clips: { ...project.clips, [clipId]: next } };
+}
 
 /** What a text edit changes: the text and the clip's timeline label. */
 export interface TextContent {
@@ -86,6 +116,8 @@ export function applyCommand(project: Project, command: Command): Project {
       return withPlacement(project, command.clipId, command.after);
     case 'clip/text':
       return withText(project, command.clipId, command.after);
+    case 'clip/props':
+      return withProps(project, command.clipId, command.after);
     case 'batch':
       return command.commands.reduce(applyCommand, project);
   }
@@ -101,6 +133,8 @@ export function revertCommand(project: Project, command: Command): Project {
       return withPlacement(project, command.clipId, command.before);
     case 'clip/text':
       return withText(project, command.clipId, command.before);
+    case 'clip/props':
+      return withProps(project, command.clipId, command.before);
     case 'batch':
       return [...command.commands].reverse().reduce(revertCommand, project);
   }
@@ -123,6 +157,15 @@ export function mergeCommands(previous: Command, next: Command): Command | null 
   if (
     previous.type === 'clip/text' &&
     next.type === 'clip/text' &&
+    previous.mergeKey !== undefined &&
+    previous.mergeKey === next.mergeKey &&
+    previous.clipId === next.clipId
+  ) {
+    return { ...next, before: previous.before };
+  }
+  if (
+    previous.type === 'clip/props' &&
+    next.type === 'clip/props' &&
     previous.mergeKey !== undefined &&
     previous.mergeKey === next.mergeKey &&
     previous.clipId === next.clipId

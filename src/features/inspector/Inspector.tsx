@@ -3,7 +3,9 @@ import { clipDuration } from '../../model/types';
 import { useEditor } from '../../store/editorStore';
 import { Panel } from '../../ui/Panel';
 import styles from './Inspector.module.css';
+import { ColorPanel } from './ColorPanel';
 import { TextEditor } from './TextEditor';
+import { TransitionPanel } from './TransitionPanel';
 
 export function Inspector() {
   const project = useEditor((s) => s.project);
@@ -18,6 +20,17 @@ export function Inspector() {
         <div className={styles.section}>
           <TextEditor clip={clip} />
         </div>
+      )}
+
+      {clip?.kind === 'video' && clip.assetId && (
+        <>
+          <div className={styles.section}>
+            <TransitionPanel clip={clip} />
+          </div>
+          <div className={styles.section}>
+            <ColorPanel clip={clip} />
+          </div>
+        </>
       )}
 
       <div className={styles.section}>

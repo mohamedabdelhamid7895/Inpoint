@@ -144,3 +144,142 @@
     height: 40px;
   }
 }
+
+.panel {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.panel h3 {
+  margin: 0;
+}
+
+.panelHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.headerActions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.presets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.presetItem {
+  display: inline-flex;
+}
+
+.chip {
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chip:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.chip:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.chip[aria-pressed='true'],
+.chip[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--brand);
+  border-color: var(--brand);
+  color: var(--on-brand);
+}
+
+.chip[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+
+.presetItem:has(.chipDelete) .chip {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.chipDelete {
+  height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-left: 0;
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  background: var(--surface-2);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.linkButton {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--brand);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.linkButton:disabled {
+  color: var(--text-muted);
+  text-decoration: none;
+  cursor: not-allowed;
+}
+
+.saveRow {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: var(--control-height);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.notice {
+  margin: 0;
+  min-height: 0;
+  color: var(--text-muted);
+}
+
+.notice:empty {
+  display: none;
+}
+
+.controls {
+  display: grid;
+  gap: var(--space-3);
+}
+
+@media (pointer: coarse) {
+  .chip,
+  .chipDelete {
+    height: 36px;
+  }
+
+  .input {
+    height: 40px;
+  }
+}

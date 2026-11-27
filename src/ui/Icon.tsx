@@ -46,6 +46,12 @@ const paths = {
   stepBack: <path d="M10.5 4 6.5 8l4 4" />,
   stepForward: <path d="m5.5 4 4 4-4 4" />,
   newFile: <path d="M4 2.5h5l3 3v8H4zM9 2.5v3h3M8 8v4M6 10h4" />,
+  transition: (
+    <>
+      <rect x="1.5" y="4" width="8" height="8" rx="1" />
+      <rect x="6.5" y="4" width="8" height="8" rx="1" strokeDasharray="2 1.5" />
+    </>
+  ),
   keyboard: (
     <>
       <rect x="1.5" y="4" width="13" height="8" rx="1.5" />

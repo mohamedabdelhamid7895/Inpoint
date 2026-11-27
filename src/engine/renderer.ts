@@ -1,24 +1,62 @@
-import { containScale } from './scene';
+import { NEUTRAL_GRADE, type ColorGrade } from '../model/types';
+import { containScale, transitionLook, type TransitionLook } from './scene';
 
 const VERTEX = `#version 300 es
 in vec2 a_pos;
 uniform vec2 u_scale;
+uniform vec2 u_offset;
 out vec2 v_uv;
 void main() {
   v_uv = a_pos * 0.5 + 0.5;
-  gl_Position = vec4(a_pos * u_scale, 0.0, 1.0);
+  gl_Position = vec4(a_pos * u_scale + u_offset, 0.0, 1.0);
 }`;
 
+/**
+ * One pass per layer: colour grade, then the transition (brightness for dips, a wipe
+ * edge, opacity for fades). Grading works on display values, which is plenty for a
+ * browser editor and keeps every control predictable.
+ */
 const FRAGMENT = `#version 300 es
-precision mediump float;
+precision highp float;
 in vec2 v_uv;
 uniform sampler2D u_tex;
 uniform float u_opacity;
+uniform float u_brightness;
+uniform float u_wipe;
+uniform bool u_grade;
+uniform float u_exposure;
+uniform float u_contrast;
+uniform float u_saturation;
+uniform float u_temperature;
+uniform float u_tint;
+uniform float u_highlights;
+uniform float u_shadows;
+uniform float u_vignette;
 out vec4 outColor;
+
+const vec3 LUMA = vec3(0.2126, 0.7152, 0.0722);
+
+vec3 grade(vec3 c) {
+  c *= exp2(u_exposure);
+  c *= vec3(1.0 + 0.25 * u_temperature, 1.0 - 0.2 * u_tint, 1.0 - 0.25 * u_temperature);
+  float l = dot(c, LUMA);
+  c += u_shadows * 0.25 * (1.0 - smoothstep(0.0, 0.5, l));
+  c += u_highlights * 0.25 * smoothstep(0.5, 1.0, l);
+  c = (c - 0.5) * (1.0 + u_contrast) + 0.5;
+  c = mix(vec3(dot(c, LUMA)), c, 1.0 + u_saturation);
+  float d = distance(v_uv, vec2(0.5)) * 1.4142;
+  c *= 1.0 - u_vignette * smoothstep(0.35, 1.0, d);
+  return clamp(c, 0.0, 1.0);
+}
+
 void main() {
+  if (v_uv.x > u_wipe) discard;
   vec4 color = texture(u_tex, v_uv);
-  outColor = vec4(color.rgb, color.a * u_opacity);
+  vec3 rgb = u_grade ? grade(color.rgb) : color.rgb;
+  outColor = vec4(rgb * u_brightness, color.a * u_opacity);
 }`;
+
+const GRADE_UNIFORMS = Object.keys(NEUTRAL_GRADE) as (keyof ColorGrade)[];
 
 export type TextureSource = TexImageSource & { width?: number; height?: number };
 
@@ -30,7 +68,10 @@ export interface DrawItem {
   height: number;
   /** Video frames change every render and must be re-uploaded. */
   dynamic: boolean;
-  opacity?: number;
+  /** Colour grade; absent draws the source as it is. */
+  grade?: ColorGrade;
+  /** How the layer looks at its point in a transition. */
+  look?: TransitionLook;
 }
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
@@ -50,8 +91,7 @@ function compile(gl: WebGL2RenderingContext, type: number, source: string): WebG
 export class Renderer {
   private readonly gl: WebGL2RenderingContext;
   private readonly program: WebGLProgram;
-  private readonly uScale: WebGLUniformLocation;
-  private readonly uOpacity: WebGLUniformLocation;
+  private readonly uniforms: Record<string, WebGLUniformLocation | null> = {};
   private readonly textures = new Map<string, WebGLTexture>();
 
   static create(canvas: HTMLCanvasElement): Renderer | null {
@@ -76,8 +116,9 @@ export class Renderer {
     gl.enableVertexAttribArray(aPos);
     gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
 
-    this.uScale = gl.getUniformLocation(program, 'u_scale')!;
-    this.uOpacity = gl.getUniformLocation(program, 'u_opacity')!;
+    for (const name of ['u_scale', 'u_offset', 'u_opacity', 'u_brightness', 'u_wipe', 'u_grade', ...GRADE_UNIFORMS.map((k) => `u_${k}`)]) {
+      this.uniforms[name] = gl.getUniformLocation(program, name);
+    }
     gl.uniform1i(gl.getUniformLocation(program, 'u_tex'), 0);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.enable(gl.BLEND);
@@ -129,12 +170,20 @@ export class Renderer {
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE0);
+    const u = this.uniforms;
     for (const item of items) {
-      if (!item.width || !item.height) continue;
+      const look = item.look ?? transitionLook(undefined);
+      if (!item.width || !item.height || !look.visible || look.opacity <= 0) continue;
       gl.bindTexture(gl.TEXTURE_2D, this.texture(item));
       const [sx, sy] = containScale(item.width, item.height, gl.drawingBufferWidth, gl.drawingBufferHeight);
-      gl.uniform2f(this.uScale, sx, sy);
-      gl.uniform1f(this.uOpacity, item.opacity ?? 1);
+      gl.uniform2f(u.u_scale, sx * look.scale, sy * look.scale);
+      gl.uniform2f(u.u_offset, look.offsetX * 2, 0);
+      gl.uniform1f(u.u_opacity, look.opacity);
+      gl.uniform1f(u.u_brightness, look.brightness);
+      gl.uniform1f(u.u_wipe, look.wipe >= 1 ? 2 : look.wipe);
+      gl.uniform1i(u.u_grade, item.grade ? 1 : 0);
+      const grade = item.grade ?? NEUTRAL_GRADE;
+      for (const key of GRADE_UNIFORMS) gl.uniform1f(u[`u_${key}`], grade[key]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     }
   }

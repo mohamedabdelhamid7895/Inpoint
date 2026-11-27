@@ -4,7 +4,7 @@ import { clipEnd } from '../../model/types';
 import { createDemoProject } from '../../store/demoProject';
 import { useEditor } from '../../store/editorStore';
 import { placeAsset } from '../library/libraryActions';
-import { addTextAtPlayhead, moveSelectionToTrack, nudgeSelection, rippleDeleteSelection, splitAtPlayhead, trimSelectionToPlayhead } from './editActions';
+import { addTextAtPlayhead, addTransitionAtCut, moveSelectionToTrack, nudgeSelection, rippleDeleteSelection, splitAtPlayhead, trimSelectionToPlayhead } from './editActions';
 
 const state = () => useEditor.getState();
 const clip = (id: string) => state().project.clips[id];
@@ -90,5 +90,19 @@ describe('addTextAtPlayhead', () => {
     expect(addTextAtPlayhead()).toBe(true);
     expect(clip(state().selection[0]).start).toBe(4 * 30);
     expect(state().playhead).toBe(4 * 30);
+  });
+});
+
+describe('addTransitionAtCut', () => {
+  it('adds a crossfade at the cut nearest the playhead and selects that clip', () => {
+    state().setPlayhead(4 * 30 + 10);
+    expect(addTransitionAtCut()).toBe(true);
+    expect(state().selection).toEqual(['c-interview']);
+    expect(clip('c-interview').transitionIn).toEqual({ type: 'crossfade', duration: 15 });
+  });
+
+  it('does nothing when there is no cut nearby', () => {
+    state().setPlayhead(10 * 30);
+    expect(addTransitionAtCut()).toBe(false);
   });
 });

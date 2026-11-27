@@ -29,7 +29,7 @@ function trackUnderPointer(x: number, y: number): Id | undefined {
   return (lane as HTMLElement | undefined)?.dataset.trackId;
 }
 
-export function ClipView({ clip, selected }: { clip: Clip; selected: boolean }) {
+export function ClipView({ clip, selected, transitionWidth = 0 }: { clip: Clip; selected: boolean; transitionWidth?: number }) {
   const fps = useEditor((s) => s.project.fps);
   const pxPerSecond = useEditor((s) => s.pxPerSecond);
   const thumbnail = useEditor((s) => (clip.assetId ? s.project.assets[clip.assetId]?.thumbnail : undefined));
@@ -122,7 +122,7 @@ export function ClipView({ clip, selected }: { clip: Clip; selected: boolean }) 
       data-kind={clip.kind}
       data-mode={mode ?? undefined}
       aria-pressed={selected}
-      aria-label={`${clip.name}, ${clip.kind} clip, starts ${framesToTimecode(clip.start, fps)}, duration ${framesToTimecode(duration, fps)}`}
+      aria-label={`${clip.name}, ${clip.kind} clip, starts ${framesToTimecode(clip.start, fps)}, duration ${framesToTimecode(duration, fps)}${transitionWidth > 0 && clip.transitionIn ? `, ${clip.transitionIn.type} in` : ''}${clip.grade ? ', colour graded' : ''}`}
       style={{ transform: `translateX(${toPx(clip.start)}px)`, width: Math.max(toPx(duration), 4) }}
       onPointerDown={(e) => begin(e, 'move')}
       onPointerMove={onPointerMove}
@@ -135,6 +135,7 @@ export function ClipView({ clip, selected }: { clip: Clip; selected: boolean }) 
         }
       }}
     >
+      {transitionWidth > 0 && <span className={styles.transition} style={{ width: transitionWidth }} aria-hidden="true" />}
       {thumbnail && <img className={styles.clipThumb} src={thumbnail} alt="" draggable={false} />}
       <span className={`${styles.clipName} type-caption`}>{clip.name}</span>
       <span {...handleProps('start')} />

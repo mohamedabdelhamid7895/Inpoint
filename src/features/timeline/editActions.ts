@@ -1,4 +1,5 @@
-import { addClip, moveClip, removeClips, rippleDelete, splitClip, textClip, trimEdgeTo } from '../../commands/clipCommands';
+import { addClip, moveClip, removeClips, rippleDelete, setTransition, splitClip, textClip, trimEdgeTo } from '../../commands/clipCommands';
+import { previousAdjacent } from '../../engine/scene';
 import { applyCommand, type Command } from '../../commands/commands';
 import { adjacentTrack, clipAt, firstFreeStart } from '../../model/timeline';
 import type { Id, Project } from '../../model/types';
@@ -107,4 +108,34 @@ export function addTextAtPlayhead(): boolean {
     input.scrollIntoView?.({ block: 'nearest' });
   });
   return true;
+}
+
+/** Length of a transition added with the button, in seconds. */
+const QUICK_TRANSITION_SECONDS = 0.5;
+
+/**
+ * Adds a crossfade at a cut: into the selected clip if it follows another clip directly,
+ * otherwise at the cut nearest the playhead (within 2 seconds). Selects the clip so its
+ * transition can be changed in the inspector.
+ */
+export function addTransitionAtCut(): boolean {
+  const { project, selection, playhead, dispatch, select, setPlayhead } = useEditor.getState();
+  const isCut = (id: string) => {
+    const clip = project.clips[id];
+    return clip?.kind === 'video' && Boolean(previousAdjacent(project, clip));
+  };
+  let targetId = selection.find(isCut);
+  if (!targetId) {
+    const candidates = Object.values(project.clips)
+      .filter((c) => isCut(c.id) && Math.abs(c.start - playhead) <= 2 * project.fps)
+      .sort((a, b) => Math.abs(a.start - playhead) - Math.abs(b.start - playhead));
+    targetId = candidates[0]?.id;
+  }
+  if (!targetId) return false;
+  const clip = project.clips[targetId];
+  select([targetId]);
+  if (clip.transitionIn) return true;
+  const ok = dispatch(setTransition(project, targetId, { type: 'crossfade', duration: Math.round(QUICK_TRANSITION_SECONDS * project.fps) }));
+  if (ok) setPlayhead(clip.start);
+  return ok;
 }
