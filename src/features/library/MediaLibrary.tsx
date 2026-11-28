@@ -48,7 +48,7 @@ export function MediaLibrary({ importShortcut, onVoiceover, onAiVideo }: { impor
       className={styles.area}
       actions={
         <>
-          <Button variant="ghost" icon="sparkle" aria-label="AI video" title="Make a clip with an AI video model" onClick={onAiVideo} />
+          <Button variant="ghost" icon="aiVideo" aria-label="AI video" title="Make a clip with an AI video model" onClick={onAiVideo} />
           <Button variant="ghost" icon="mic" aria-label="AI voiceover" onClick={onVoiceover} />
           <Button
             variant="ghost"
@@ -148,7 +148,7 @@ export function MediaLibrary({ importShortcut, onVoiceover, onAiVideo }: { impor
                     {asset.thumbnail ? (
                       <img src={asset.thumbnail} alt="" />
                     ) : (
-                      <Icon name={asset.kind === 'audio' ? 'audio' : 'video'} />
+                      <Icon name={asset.kind} />
                     )}
                   </span>
                   <span className={styles.meta}>

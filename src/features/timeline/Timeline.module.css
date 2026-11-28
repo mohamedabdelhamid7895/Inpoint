@@ -244,3 +244,33 @@
   pointer-events: none;
   z-index: 1;
 }
+
+.zoomGroup {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* Phones: tools on one row, zoom on its own row; the playhead time is already under the preview. */
+@media (max-width: 600px) {
+  .toolbar {
+    flex-wrap: wrap;
+    height: auto;
+    padding: var(--space-1) var(--space-2);
+    row-gap: 0;
+  }
+
+  .toolbar > .spacer,
+  .toolbarTimecode {
+    display: none;
+  }
+
+  .zoomGroup {
+    flex-basis: 100%;
+  }
+
+  .zoomGroup .zoom {
+    flex: 1;
+    width: auto;
+  }
+}

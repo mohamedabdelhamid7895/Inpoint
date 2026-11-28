@@ -184,10 +184,11 @@ export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, onAddC
           onClick={onDelete}
         />
         <span className={styles.spacer} />
-        <span className="type-timecode" aria-label="Playhead position">
+        <span className={`type-timecode ${styles.toolbarTimecode}`} aria-label="Playhead position">
           {framesToTimecode(playhead, fps)}
         </span>
         <span className={styles.spacer} />
+        <span className={styles.zoomGroup}>
         <Button variant="ghost" icon="zoomOut" aria-label="Zoom out" shortcut={shortcutFor('timeline.zoomOut')} onClick={() => zoomAround(pxPerSecond / ZOOM_STEP)} />
         <input
           className={styles.zoom}
@@ -200,6 +201,7 @@ export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, onAddC
           aria-valuetext={`${Math.round(pxPerSecond)} pixels per second`}
         />
         <Button variant="ghost" icon="zoomIn" aria-label="Zoom in" shortcut={shortcutFor('timeline.zoomIn')} onClick={() => zoomAround(pxPerSecond * ZOOM_STEP)} />
+        </span>
       </div>
 
       <div className={styles.body}>

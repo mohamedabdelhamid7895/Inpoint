@@ -48,6 +48,15 @@ export default function App() {
   const [exportOpen, setExportOpen] = useState(false);
   const [voiceoverOpen, setVoiceoverOpen] = useState(false);
   const [aiVideoOpen, setAiVideoOpen] = useState(false);
+  // Phones show the media library or the inspector under the timeline, one at a time.
+  const [mobilePanel, setMobilePanel] = useState<'media' | 'edit'>('media');
+  const hasSelection = useEditor((s) => s.selection.length > 0);
+  // Selecting a clip on a phone brings up its settings (adjusted while rendering, not in an effect).
+  const [hadSelection, setHadSelection] = useState(hasSelection);
+  if (hasSelection !== hadSelection) {
+    setHadSelection(hasSelection);
+    if (hasSelection) setMobilePanel('edit');
+  }
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -103,10 +112,35 @@ export default function App() {
       />
       {/* The editing area; display: contents keeps the panels in the app's grid. */}
       <main className={styles.workspace}>
-        <MediaLibrary importShortcut={shortcutFor('media.import')} onVoiceover={() => setVoiceoverOpen(true)} onAiVideo={() => setAiVideoOpen(true)} />
         <PreviewPanel />
-        <Inspector />
         <Timeline onSplit={splitAtPlayhead} onDelete={deleteSelection} onAddText={addTextAtPlayhead} onAddTransition={addTransitionAtCut} onAddCharacter={() => addCharacterAtPlayhead()} onAddScene={() => addSceneAtPlayhead()} shortcutFor={shortcutFor} />
+        <div className={styles.panelTabs} role="tablist" aria-label="Panels">
+          {(
+            [
+              ['media', 'Media'],
+              ['edit', 'Edit'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              id={`tab-${id}`}
+              aria-selected={mobilePanel === id}
+              aria-controls={`slot-${id}`}
+              className="type-body"
+              onClick={() => setMobilePanel(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className={styles.slot} id="slot-media" data-active={mobilePanel === 'media'}>
+          <MediaLibrary importShortcut={shortcutFor('media.import')} onVoiceover={() => setVoiceoverOpen(true)} onAiVideo={() => setAiVideoOpen(true)} />
+        </div>
+        <div className={styles.slot} id="slot-edit" data-active={mobilePanel === 'edit'}>
+          <Inspector />
+        </div>
       </main>
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />

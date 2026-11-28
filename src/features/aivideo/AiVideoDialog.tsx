@@ -144,7 +144,7 @@ export function AiVideoDialog({ open, onClose }: { open: boolean; onClose: () =>
             <Button variant="ghost" onClick={close}>
               Cancel
             </Button>
-            <Button variant="primary" icon="sparkle" disabled={!canGenerate} onClick={() => void generate()}>
+            <Button variant="primary" icon="aiVideo" disabled={!canGenerate} onClick={() => void generate()}>
               Generate video
             </Button>
           </>

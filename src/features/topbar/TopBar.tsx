@@ -32,7 +32,7 @@ export function TopBar({ theme, onToggleTheme, onOpenShortcuts, onExport }: TopB
         <span className={`${styles.divider} type-body`} aria-hidden="true">
           /
         </span>
-        <span className="type-body">{name}</span>
+        <span className={`type-body ${styles.name}`}>{name}</span>
         {saveLabel && (
           <span
             className={`type-caption ${styles.save}`}
@@ -55,7 +55,14 @@ export function TopBar({ theme, onToggleTheme, onOpenShortcuts, onExport }: TopB
         />
         <Button variant="ghost" icon="undo" aria-label="Undo" shortcut={chord('edit.undo')} disabled={!canUndo} onClick={undo} />
         <Button variant="ghost" icon="redo" aria-label="Redo" shortcut={chord('edit.redo')} disabled={!canRedo} onClick={redo} />
-        <Button variant="ghost" icon="keyboard" aria-label="Keyboard shortcuts" shortcut={chord('help.shortcuts')} onClick={onOpenShortcuts} />
+        <Button
+          variant="ghost"
+          icon="keyboard"
+          className={styles.keyboard}
+          aria-label="Keyboard shortcuts"
+          shortcut={chord('help.shortcuts')}
+          onClick={onOpenShortcuts}
+        />
         <Button
           variant="ghost"
           icon={theme === 'dark' ? 'sun' : 'moon'}

@@ -17,10 +17,11 @@
       'top'
       'preview'
       'timeline'
+      'tabs'
       'library'
       'inspector';
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 48px 34vh auto auto auto;
+    grid-template-rows: 48px 34vh auto auto auto auto;
     height: auto;
     min-height: 100vh;
     overflow: visible;
@@ -29,4 +30,44 @@
 
 .workspace {
   display: contents;
+}
+
+/* Wrappers that keep the panels in the grid; on phones only the chosen one shows. */
+.slot {
+  display: contents;
+}
+
+.panelTabs {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .slot[data-active='false'] {
+    display: none;
+  }
+
+  .panelTabs {
+    grid-area: tabs;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: var(--surface-1);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .panelTabs button {
+    height: 44px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--text-muted);
+    cursor: pointer;
+  }
+
+  .panelTabs button[aria-selected='true'] {
+    color: var(--text);
+    border-bottom-color: var(--brand);
+  }
 }
