@@ -117,6 +117,7 @@ export default function App() {
       <main className={styles.workspace}>
         <ToolRail
           tool={tool}
+          open={sheet === 'tool'}
           onSelect={(id) => {
             setTool(id);
             setSheet('tool');

@@ -6,9 +6,10 @@ import { TOOLS, type ToolId } from './tools';
  * The labelled tool rail. On desktop it sits on the left and switches the library panel;
  * on phones it floats over the video as round buttons that open the panel as a sheet.
  */
-export function ToolRail({ tool, onSelect }: { tool: ToolId; onSelect: (tool: ToolId) => void }) {
+/** `open`: a library sheet is showing. Phones only light the chosen tool while it is. */
+export function ToolRail({ tool, open = true, onSelect }: { tool: ToolId; open?: boolean; onSelect: (tool: ToolId) => void }) {
   return (
-    <nav className={styles.rail} aria-label="Tools">
+    <nav className={styles.rail} aria-label="Tools" data-open={open || undefined}>
       {TOOLS.map((t) => (
         <button
           key={t.id}

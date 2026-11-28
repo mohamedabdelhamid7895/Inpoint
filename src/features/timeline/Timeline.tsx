@@ -154,7 +154,7 @@ export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, onEdit
       <div className={styles.toolbar} role="toolbar" aria-label="Timeline tools">
         {selected && (
           <Button variant="primary" icon="character" className={styles.editPill} onClick={onEditSelection}>
-            Edit {selected.name}
+            Edit <bdi>{selected.name}</bdi>
           </Button>
         )}
         <Button variant="pill" icon="split" aria-label="Split at playhead" shortcut={shortcutFor('timeline.split')} onClick={onSplit}>

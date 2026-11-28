@@ -8,6 +8,12 @@ import { setClockProvider } from '../../engine/playbackClock';
 import { Renderer } from '../../engine/renderer';
 import { containScale } from '../../engine/scene';
 import { framesToTimecode } from '../../model/time';
+
+/** Minutes and seconds, like phone video apps show it: 0:07, 12:30. */
+const shortTime = (frames: number, fps: number) => {
+  const seconds = Math.floor(frames / fps);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+};
 import { projectDuration } from '../../model/types';
 import { useShortcutLabel } from '../../shortcuts/keymapStore';
 import { useEditor } from '../../store/editorStore';
@@ -175,7 +181,10 @@ export function PreviewPanel() {
         )}
       </div>
       <footer className={styles.footer}>
-        <span className="type-timecode">{framesToTimecode(playhead, project.fps)}</span>
+        <span className="type-timecode">
+          <span className={styles.long}>{framesToTimecode(playhead, project.fps)}</span>
+          <span className={styles.short}>{shortTime(playhead, project.fps)}</span>
+        </span>
         <div className={styles.transport}>
           <Button variant="ghost" icon="skipStart" aria-label="Go to start" shortcut={key('playhead.start')} onClick={() => setPlayhead(0)} />
           <Button variant="ghost" icon="stepBack" aria-label="Previous frame (hold to keep going)" shortcut={key('playhead.prevFrame')} {...stepBack} />
@@ -190,7 +199,10 @@ export function PreviewPanel() {
           />
           <Button variant="ghost" icon="stepForward" aria-label="Next frame (hold to keep going)" shortcut={key('playhead.nextFrame')} {...stepForward} />
         </div>
-        <span className={`type-timecode ${styles.muted}`}>{framesToTimecode(duration, project.fps)}</span>
+        <span className={`type-timecode ${styles.muted}`}>
+          <span className={styles.long}>{framesToTimecode(duration, project.fps)}</span>
+          <span className={styles.short}>{shortTime(duration, project.fps)}</span>
+        </span>
         <Button
           variant="ghost"
           icon="captions"

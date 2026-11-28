@@ -272,8 +272,8 @@
 /* Phones: the timeline is a drawer under the video; tools are icons, and a selected clip gets an Edit button. */
 @media (max-width: 700px) {
   .area {
-    height: 38dvh;
-    min-height: 240px;
+    height: 34dvh;
+    min-height: 210px;
     border-width: 1px 0 0;
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   }

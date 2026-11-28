@@ -42,44 +42,41 @@
   place-items: center;
 }
 
-/* Phones: round glass buttons floating on the right of the video. */
+/* Phones: a tab bar along the bottom, under the timeline, so nothing covers the video. */
 @media (max-width: 700px) {
   .rail {
-    grid-area: stage;
-    align-self: center;
-    justify-self: end;
-    z-index: 3;
-    margin: 0 var(--space-1) 40px 0;
-    gap: 2px;
-    padding: 0;
-    background: none;
-    border: 0;
+    flex-direction: row;
+    justify-content: space-around;
+    gap: 0;
+    padding: var(--space-1) var(--space-1) calc(var(--space-1) + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 0;
     box-shadow: none;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .tool {
-    width: 54px;
-    height: auto;
-    gap: 2px;
+    flex: 1 0 56px;
+    width: auto;
+    height: 52px;
+    gap: 3px;
+    font-size: 10.5px;
+    line-height: 13px;
+    white-space: nowrap;
+  }
+
+  .tool:hover {
     background: none;
-    color: #ffffff;
   }
 
-  .tool:hover,
-  .tool[aria-pressed='true'] {
+  .rail[data-open] .tool[aria-pressed='true'] {
     background: none;
+    color: var(--brand);
   }
 
-  .icon {
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: rgb(22 22 25 / 0.62);
-    backdrop-filter: blur(20px);
-    border: 1px solid rgb(255 255 255 / 0.14);
-  }
-
-  .label {
-    text-shadow: 0 1px 3px rgb(0 0 0 / 0.85);
+  .rail:not([data-open]) .tool[aria-pressed='true'] {
+    background: none;
+    color: var(--text-muted);
   }
 }

@@ -137,7 +137,7 @@ export function ClipView({ clip, selected, transitionWidth = 0 }: { clip: Clip; 
     >
       {transitionWidth > 0 && <span className={styles.transition} style={{ width: transitionWidth }} aria-hidden="true" />}
       {thumbnail && <img className={styles.clipThumb} src={thumbnail} alt="" draggable={false} />}
-      <span className={`${styles.clipName} type-caption`}>{clip.name}</span>
+      <span className={`${styles.clipName} type-caption`}><bdi>{clip.name}</bdi></span>
       <span {...handleProps('start')} />
       <span {...handleProps('end')} />
     </button>

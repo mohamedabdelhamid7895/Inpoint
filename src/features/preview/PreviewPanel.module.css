@@ -108,6 +108,11 @@
 }
 
 /* Phones: the picture fills the top of the screen, under the floating header and tools. */
+/* Phones show short times; see the phone rules below. */
+.short {
+  display: none;
+}
+
 @media (max-width: 700px) {
   .area {
     grid-area: stage;
@@ -124,8 +129,19 @@
 
   .footer {
     margin-bottom: var(--space-3);
+    padding: 2px 6px 2px 12px;
+    gap: var(--space-1);
+  }
+
+  .long {
+    display: none;
+  }
+
+  .short {
+    display: inline;
   }
 }
+
 
 /* The captions toggle: lit while captions show. */
 .cc[aria-pressed='true'] {
