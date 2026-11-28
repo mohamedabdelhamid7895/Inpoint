@@ -30,6 +30,12 @@ export type ClockSource = { kind: 'media'; frame: number } | { kind: 'waiting' }
  * Elements live in a hidden container inside the page: mobile browsers stop decoding
  * video frames for elements that aren't in the document, which froze the preview.
  */
+/** Whether a media element has played to the end of its file at (or before) `time`. */
+export function sourceExhausted(element: Pick<HTMLMediaElement, 'duration'>, time: number, fps: number): boolean {
+  // Judged by time, not `ended`: playing again from the start must still work.
+  return Number.isFinite(element.duration) && element.duration > 0 && time >= element.duration - 0.5 / fps;
+}
+
 export class MediaPool {
   private readonly media = new Map<Id, MediaEntry>();
   private readonly images = new Map<Id, HTMLImageElement>();
@@ -139,6 +145,13 @@ export class MediaPool {
       // Past the end of its source (a transition tail), a clip holds its last frame.
       const sourceEnd = asset?.durationFrames ? (asset.durationFrames - 1) / fps : Infinity;
       const target = Math.min(sourceTimeAt(clip, frame, fps), sourceEnd);
+      // The file can end a fraction of a frame before the clip does (lengths round to whole
+      // frames). Once it has run out, hold the last frame: play() on a finished element
+      // would restart it from the beginning and stall the clock.
+      if (playing && (sourceExhausted(element, target, fps) || (element.ended && target >= element.currentTime - 1 / fps))) {
+        if (!element.paused) element.pause();
+        continue;
+      }
       if (playing) {
         if (element.paused) {
           if (!element.seeking && needsSeek(element.currentTime, target, false, fps)) this.seek(entry, target);
@@ -185,6 +198,8 @@ export class MediaPool {
     for (const [clipId, { element }] of this.media) {
       const clip = project.clips[clipId];
       if (!clip || frame < clip.start || frame >= activeEnd(project, clip)) continue;
+      // A file that has run out no longer drives (or holds) the clock.
+      if (element.ended || sourceExhausted(element, sourceTimeAt(clip, frame, project.fps), project.fps)) continue;
       if (!element.paused && !element.seeking && element.readyState >= 3) {
         const mediaFrame = clip.start + element.currentTime * project.fps - clip.inPoint;
         // Ignore an element that's still far off (it is about to be corrected).
