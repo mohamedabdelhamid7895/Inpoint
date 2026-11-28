@@ -1,8 +1,10 @@
-import { addClip, moveClip, removeClips, rippleDelete, setTransition, splitClip, textClip, trimEdgeTo } from '../../commands/clipCommands';
+import { addClip, CHARACTER_CLIP_SECONDS, characterClip, moveClip, removeClips, rippleDelete, setTransition, splitClip, textClip, trimEdgeTo } from '../../commands/clipCommands';
+import { defaultCharacterStyle } from '../../model/characters';
+import { newTrackCommand } from '../library/libraryActions';
 import { previousAdjacent } from '../../engine/scene';
 import { applyCommand, type Command } from '../../commands/commands';
-import { adjacentTrack, clipAt, firstFreeStart } from '../../model/timeline';
-import type { Id, Project } from '../../model/types';
+import { adjacentTrack, clipAt, firstFreeStart, overlapsOnTrack } from '../../model/timeline';
+import { clipEnd, type CharacterDesign, type Clip, type Id, type Project } from '../../model/types';
 import { useEditor } from '../../store/editorStore';
 import { createId } from '../../utils/id';
 
@@ -137,5 +139,49 @@ export function addTransitionAtCut(): boolean {
   if (clip.transitionIn) return true;
   const ok = dispatch(setTransition(project, targetId, { type: 'crossfade', duration: Math.round(QUICK_TRANSITION_SECONDS * project.fps) }));
   if (ok) setPlayhead(clip.start);
+  return ok;
+}
+
+const looksLikeVoice = (project: Project, clip: Clip) =>
+  /voice|narrat|speech|dialog|vo\b/i.test(`${clip.name} ${clip.assetId ? (project.assets[clip.assetId]?.name ?? '') : ''}`);
+
+/**
+ * The voice a new character should follow: the sound playing under the playhead, preferring
+ * a clip that looks like a voiceover, then the lowest audio track (where voiceovers land).
+ */
+export function voiceUnder(project: Project, frame: number): Clip | undefined {
+  const order = new Map(project.tracks.map((t, i) => [t.id, i]));
+  const candidates = Object.values(project.clips)
+    .filter((c) => c.kind === 'audio' && c.assetId && c.start <= frame && frame < clipEnd(c))
+    .sort((a, b) => (order.get(b.trackId) ?? 0) - (order.get(a.trackId) ?? 0));
+  return candidates.find((c) => looksLikeVoice(project, c)) ?? candidates[0];
+}
+
+/**
+ * Adds a talking character at the playhead. It follows the voice under the playhead and
+ * lasts as long as that voice (or 5 seconds), on a text track that is free there; when all
+ * are busy, a new track is added. Selected, so its look can be picked in the inspector.
+ */
+export function addCharacterAtPlayhead(design: CharacterDesign = 'sam'): boolean {
+  const { project, playhead, dispatch, select } = useEditor.getState();
+  const voice = voiceUnder(project, playhead);
+  // Match the voice's length only when it looks like speech, not a long music bed.
+  const firstAudio = project.tracks.find((t) => t.kind === 'audio')?.id;
+  const speech = voice && (looksLikeVoice(project, voice) || voice.trackId !== firstAudio);
+  const length = speech ? Math.max(project.fps, clipEnd(voice) - playhead) : CHARACTER_CLIP_SECONDS * project.fps;
+  const id = createId('character');
+  const style = defaultCharacterStyle(design, voice?.id ?? 'auto');
+  const free = project.tracks.find((t) => t.kind === 'text' && !overlapsOnTrack(project, t.id, playhead, playhead + length));
+  let ok: boolean;
+  if (free) {
+    const add = addClip(project, characterClip(free.id, playhead, length, id, style));
+    ok = Boolean(add) && dispatch(add!);
+  } else {
+    const addTrack = newTrackCommand(project, 'text');
+    const withTrack = applyCommand(project, addTrack);
+    const add = addClip(withTrack, characterClip(addTrack.track.id, playhead, length, id, style));
+    ok = Boolean(add) && dispatch({ type: 'batch', label: 'Add character', commands: [addTrack, add!] });
+  }
+  if (ok) select([id]);
   return ok;
 }

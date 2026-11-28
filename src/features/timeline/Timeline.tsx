@@ -18,12 +18,13 @@ interface TimelineProps {
   onDelete: () => void;
   onAddText: () => void;
   onAddTransition: () => void;
+  onAddCharacter: () => void;
   shortcutFor: (
-    action: 'timeline.split' | 'edit.delete' | 'timeline.zoomIn' | 'timeline.zoomOut' | 'clip.addText' | 'clip.addTransition',
+    action: 'timeline.split' | 'edit.delete' | 'timeline.zoomIn' | 'timeline.zoomOut' | 'clip.addText' | 'clip.addTransition' | 'clip.addCharacter',
   ) => string;
 }
 
-export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, shortcutFor }: TimelineProps) {
+export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, onAddCharacter, shortcutFor }: TimelineProps) {
   const project = useEditor((s) => s.project);
   const playhead = useEditor((s) => s.playhead);
   const pxPerSecond = useEditor((s) => s.pxPerSecond);
@@ -148,6 +149,14 @@ export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, shortc
     <section className={styles.area} aria-label="Timeline">
       <div className={styles.toolbar} role="toolbar" aria-label="Timeline tools">
         <Button variant="ghost" icon="text" aria-label="Add text" shortcut={shortcutFor('clip.addText')} onClick={onAddText} />
+        <Button
+          variant="ghost"
+          icon="character"
+          aria-label="Add talking character"
+          shortcut={shortcutFor('clip.addCharacter')}
+          title={`Add a character that talks with the voice under the playhead (${shortcutFor('clip.addCharacter')})`}
+          onClick={onAddCharacter}
+        />
         <Button
           variant="ghost"
           icon="transition"

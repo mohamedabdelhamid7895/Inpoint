@@ -186,6 +186,10 @@
   background: var(--clip-text);
 }
 
+.clip[data-kind='character'] {
+  background: var(--clip-character);
+}
+
 .clip[aria-pressed='true'] {
   box-shadow:
     inset 0 0 0 2px var(--brand),

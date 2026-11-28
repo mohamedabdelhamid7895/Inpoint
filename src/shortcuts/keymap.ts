@@ -24,6 +24,7 @@ export const ACTIONS = {
   'clip.moveDown': { label: 'Move clip to the track below' },
   'clip.addText': { label: 'Add text at playhead' },
   'clip.addTransition': { label: 'Add a crossfade at the nearest cut' },
+  'clip.addCharacter': { label: 'Add a talking character at playhead' },
   'clip.trimStart': { label: 'Trim clip start to playhead' },
   'clip.trimEnd': { label: 'Trim clip end to playhead' },
   'media.import': { label: 'Import media' },
@@ -48,7 +49,7 @@ export const ACTION_GROUPS: { title: string; actions: ActionId[] }[] = [
   { title: 'Edit', actions: ['edit.undo', 'edit.redo', 'edit.delete', 'edit.rippleDelete', 'edit.selectAll', 'edit.deselect', 'media.import'] },
   {
     title: 'Clips',
-    actions: ['timeline.split', 'clip.trimStart', 'clip.trimEnd', 'clip.nudgeLeft', 'clip.nudgeRight', 'clip.nudgeLeft1s', 'clip.nudgeRight1s', 'clip.moveUp', 'clip.moveDown', 'clip.addText', 'clip.addTransition'],
+    actions: ['timeline.split', 'clip.trimStart', 'clip.trimEnd', 'clip.nudgeLeft', 'clip.nudgeRight', 'clip.nudgeLeft1s', 'clip.nudgeRight1s', 'clip.moveUp', 'clip.moveDown', 'clip.addText', 'clip.addTransition', 'clip.addCharacter'],
   },
   { title: 'Playback and navigation', actions: ['playback.toggle', 'playhead.prevFrame', 'playhead.nextFrame', 'playhead.back1s', 'playhead.forward1s', 'playhead.start', 'playhead.end', 'timeline.zoomIn', 'timeline.zoomOut', 'help.shortcuts'] },
 ];
@@ -71,6 +72,7 @@ export const defaultKeymap: Keymap = {
     'clip.moveDown': ['Alt+ArrowDown'],
     'clip.addText': ['T'],
     'clip.addTransition': ['Shift+T'],
+    'clip.addCharacter': ['Shift+C'],
     'clip.trimStart': ['Q'],
     'clip.trimEnd': ['W'],
     'media.import': ['Mod+I'],

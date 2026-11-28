@@ -3,6 +3,7 @@ import { clipDuration } from '../../model/types';
 import { useEditor } from '../../store/editorStore';
 import { Panel } from '../../ui/Panel';
 import styles from './Inspector.module.css';
+import { CharacterPanel } from './CharacterPanel';
 import { ColorPanel } from './ColorPanel';
 import { TextEditor } from './TextEditor';
 import { TransitionPanel } from './TransitionPanel';
@@ -19,6 +20,12 @@ export function Inspector() {
       {clip?.kind === 'text' && (
         <div className={styles.section}>
           <TextEditor clip={clip} />
+        </div>
+      )}
+
+      {clip?.kind === 'character' && (
+        <div className={styles.section}>
+          <CharacterPanel clip={clip} />
         </div>
       )}
 

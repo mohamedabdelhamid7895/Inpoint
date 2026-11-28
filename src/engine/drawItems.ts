@@ -1,5 +1,6 @@
 import { gradeOf, isNeutralGrade, textStyleOf, type Clip, type MediaAsset, type Project } from '../model/types';
 import { slateCard, textCard } from './cards';
+import { characterFrame } from './characterFrames';
 import type { DrawItem, TextureSource } from './renderer';
 import { activeLayers, transitionLook } from './scene';
 
@@ -35,6 +36,11 @@ export function buildDrawItems(
   for (const { clip, transition, sourceTime } of activeLayers(project, frame)) {
     if (clip.kind === 'audio') continue;
     const look = transition ? transitionLook(transition) : undefined;
+    if (clip.kind === 'character') {
+      const canvas = characterFrame(project, clip, frame, width, height);
+      if (canvas) items.push({ key: `character:${clip.id}:${width}x${height}`, source: canvas, width, height, dynamic: true, look });
+      continue;
+    }
     if (clip.kind === 'text') {
       const style = textStyleOf(clip);
       items.push({ key: `text:${JSON.stringify(style)}:${width}x${height}`, source: textCard(style, width, height), width, height, dynamic: false, look });

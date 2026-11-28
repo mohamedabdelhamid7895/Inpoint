@@ -5,6 +5,7 @@ import { requestImport } from './features/library/libraryActions';
 import { MediaLibrary } from './features/library/MediaLibrary';
 import { PreviewPanel } from './features/preview/PreviewPanel';
 import {
+  addCharacterAtPlayhead,
   addTextAtPlayhead,
   addTransitionAtCut,
   deleteSelection,
@@ -74,6 +75,7 @@ export default function App() {
     'clip.moveDown': () => moveSelectionToTrack(1),
     'clip.addText': addTextAtPlayhead,
     'clip.addTransition': addTransitionAtCut,
+    'clip.addCharacter': () => addCharacterAtPlayhead(),
     'clip.trimStart': () => trimSelectionToPlayhead('start'),
     'clip.trimEnd': () => trimSelectionToPlayhead('end'),
     'media.import': requestImport,
@@ -101,7 +103,7 @@ export default function App() {
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
       <VoiceoverDialog open={voiceoverOpen} onClose={() => setVoiceoverOpen(false)} />
-      <Timeline onSplit={splitAtPlayhead} onDelete={deleteSelection} onAddText={addTextAtPlayhead} onAddTransition={addTransitionAtCut} shortcutFor={shortcutFor} />
+      <Timeline onSplit={splitAtPlayhead} onDelete={deleteSelection} onAddText={addTextAtPlayhead} onAddTransition={addTransitionAtCut} onAddCharacter={() => addCharacterAtPlayhead()} shortcutFor={shortcutFor} />
     </div>
   );
 }

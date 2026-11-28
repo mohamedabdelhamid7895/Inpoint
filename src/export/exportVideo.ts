@@ -16,6 +16,7 @@ import {
 } from 'mediabunny';
 import { buildDrawItems, type MediaFrame } from '../engine/drawItems';
 import { Renderer } from '../engine/renderer';
+import { loadEnvelope, voiceAssets } from '../engine/lipSync';
 import { activeEnd, sourceTimeAt } from '../engine/scene';
 import { mediaFile } from '../media/mediaRegistry';
 import { clipDuration, projectDuration, type Clip, type Id, type Project } from '../model/types';
@@ -172,6 +173,9 @@ export async function exportProject(project: Project, options: ExportOptions): P
       output.addAudioTrack(audioSource);
     }
   }
+
+  // Characters follow their voices: load every voice's loudness before drawing frames.
+  await Promise.all(voiceAssets(project).map((id) => loadEnvelope(id, project.fps)));
 
   const frames = new Map<Id, ClipFrames | null>();
   const images = new Map<Id, ImageBitmap | null>();

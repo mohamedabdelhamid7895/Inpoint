@@ -14,11 +14,14 @@ import {
   TEXT_SIZE_MIN,
   textLabel,
   textStyleOf,
+  trackAccepts,
+  type CharacterStyle,
   type Clip,
   type Id,
   type Project,
   type TextStyle,
 } from '../model/types';
+import { designInfo } from '../model/characters';
 import type { ClipPlacement, Command } from './commands';
 
 /**
@@ -41,7 +44,7 @@ function sourceLength(project: Project, clip: Clip): number {
 
 export function addClip(project: Project, clip: Clip): Command | null {
   const track = project.tracks.find((t) => t.id === clip.trackId);
-  if (!track || track.kind !== clip.kind || clipDuration(clip) < 1 || clip.start < 0) return null;
+  if (!track || !trackAccepts(track.kind, clip.kind) || clipDuration(clip) < 1 || clip.start < 0) return null;
   if (overlapsOnTrack(project, clip.trackId, clip.start, clipEnd(clip))) return null;
   return { type: 'clip/add', label: `Add ${clip.name}`, clip };
 }
@@ -63,7 +66,7 @@ export function moveClip(
 ): Command | null {
   const clip = project.clips[clipId];
   const track = project.tracks.find((t) => t.id === to.trackId);
-  if (!clip || !track || track.kind !== clip.kind) return null;
+  if (!clip || !track || !trackAccepts(track.kind, clip.kind)) return null;
   const start = Math.max(0, Math.round(to.start));
   if (start === clip.start && to.trackId === clip.trackId) return null;
   if (overlapsOnTrack(project, to.trackId, start, start + clipDuration(clip), clip.id)) return null;
@@ -275,6 +278,54 @@ export function setTransition(
     clipId,
     before: { transitionIn: clip.transitionIn ?? null },
     after: { transitionIn: after },
+    mergeKey,
+  };
+}
+
+/** Default length of a character with no voice to follow, in seconds. */
+export const CHARACTER_CLIP_SECONDS = 5;
+
+/** Builds a character clip; the caller places it with addClip. */
+export function characterClip(
+  trackId: Id,
+  start: number,
+  length: number,
+  id: Id,
+  style: CharacterStyle,
+): Clip {
+  return {
+    id,
+    trackId,
+    kind: 'character',
+    name: designInfo(style.design).name,
+    assetId: null,
+    start,
+    inPoint: 0,
+    outPoint: Math.max(1, Math.round(length)),
+    character: style,
+  };
+}
+
+const clamp01 = (v: number, min = 0, max = 1) => Math.min(Math.max(Number.isFinite(v) ? v : min, min), max);
+
+/** Changes a character's look, place or voice. Values are kept in range. */
+export function setCharacter(project: Project, clipId: Id, patch: Partial<CharacterStyle>, mergeKey?: string): Command | null {
+  const clip = project.clips[clipId];
+  if (!clip || clip.kind !== 'character' || !clip.character) return null;
+  const next: CharacterStyle = { ...clip.character, ...patch };
+  next.x = clamp01(next.x);
+  next.y = clamp01(next.y);
+  next.size = clamp01(next.size, 0.1, 1);
+  next.sensitivity = clamp01(next.sensitivity, 0.5, 2);
+  if (JSON.stringify(next) === JSON.stringify(clip.character)) return null;
+  const name = designInfo(next.design).name;
+  const renamed = name !== clip.name;
+  return {
+    type: 'clip/props',
+    label: patch.design ? `Change character to ${name}` : 'Adjust character',
+    clipId,
+    before: { character: clip.character, ...(renamed ? { name: clip.name } : {}) },
+    after: { character: next, ...(renamed ? { name } : {}) },
     mergeKey,
   };
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { MediaPool } from '../../engine/mediaPool';
+import { onEnvelopeReady } from '../../engine/lipSync';
 import { setClockProvider } from '../../engine/playbackClock';
 import { Renderer } from '../../engine/renderer';
 import { containScale } from '../../engine/scene';
@@ -76,8 +77,11 @@ export function PreviewPanel() {
         draw();
       }
     });
+    // Redraw when a voice's loudness finishes loading, so characters start talking.
+    const stopEnvelopes = onEnvelopeReady(draw);
     draw();
     return () => {
+      stopEnvelopes();
       unsubscribe();
       setClockProvider(null);
       cancelAnimationFrame(scheduled);

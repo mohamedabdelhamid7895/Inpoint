@@ -10,7 +10,12 @@ export type Id = string;
 
 export type MediaKind = 'video' | 'audio' | 'image';
 export type TrackKind = 'video' | 'audio' | 'text';
-export type ClipKind = TrackKind;
+/** Characters are drawn over the picture, so they share the overlay (T) tracks with titles. */
+export type ClipKind = TrackKind | 'character';
+
+/** Which clip kinds a track can hold. */
+export const trackAccepts = (trackKind: TrackKind, clipKind: ClipKind): boolean =>
+  trackKind === clipKind || (trackKind === 'text' && clipKind === 'character');
 
 export interface MediaAsset {
   id: Id;
@@ -50,6 +55,44 @@ export interface Clip {
   grade?: ColorGrade;
   /** Transition from the clip just before this one on the same track. */
   transitionIn?: Transition;
+  /** Look, place and voice of a character clip. */
+  character?: CharacterStyle;
+}
+
+export type CharacterDesign =
+  | 'apple'
+  | 'orange'
+  | 'strawberry'
+  | 'banana'
+  | 'avocado'
+  | 'tomato'
+  | 'sam'
+  | 'layla'
+  | 'omar'
+  | 'mona'
+  | 'zane';
+
+export type Expression = 'happy' | 'neutral' | 'surprised' | 'sad' | 'angry';
+
+export interface CharacterStyle {
+  design: CharacterDesign;
+  /** Body colour for fruit, skin tone for people. */
+  color: string;
+  /** Hair or headscarf colour (people), leaf colour (fruit). */
+  accent: string;
+  /** Shirt colour (people). */
+  outfit: string;
+  expression: Expression;
+  /** Centre of the character, as fractions of the frame (0–1). */
+  x: number;
+  y: number;
+  /** Height as a fraction of the frame height. */
+  size: number;
+  flip: boolean;
+  /** The audio clip that moves the mouth: a clip id, 'auto' (loudest audio under it) or 'none'. */
+  voice: Id | 'auto' | 'none';
+  /** How easily the mouth opens, 0.5–2. */
+  sensitivity: number;
 }
 
 export interface ColorGrade {

@@ -33,6 +33,12 @@ const paths = {
   ),
   audio: <path d="M3 9.5v-3M5.5 11V5M8 13V3M10.5 11V5M13 9.5v-3" />,
   text: <path d="M3.5 4V3h9v1M8 3v10M6 13h4" />,
+  character: (
+    <>
+      <circle cx="8" cy="8" r="5.5" />
+      <path d="M6 6.5v.5M10 6.5v.5M5.8 9.5a2.6 2.6 0 0 0 4.4 0" />
+    </>
+  ),
   sun: (
     <>
       <circle cx="8" cy="8" r="2.75" />

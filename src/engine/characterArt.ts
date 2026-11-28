@@ -1,0 +1,496 @@
+import type { CharacterDesign, CharacterStyle, Expression } from '../model/types';
+
+/**
+ * Draws Inpoint's characters with Canvas 2D paths: original cartoon fruit and people.
+ * Everything is drawn in a unit box where 1 is the character's height and (0, 0) its
+ * centre, so one drawing works at any size, in the preview and in the export.
+ */
+
+export interface Pose {
+  /** How open the mouth is, 0 (closed) to 1 (wide). */
+  mouth: number;
+  blink: boolean;
+  /** Small vertical shift, in character heights (talking bob, idle breathing). */
+  bob: number;
+}
+
+type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+
+/** Darkens (negative) or lightens (positive) a hex colour. */
+export function shade(hex: string, amount: number): string {
+  const n = parseInt(hex.replace('#', '').padEnd(6, '0').slice(0, 6), 16);
+  const channel = (shift: number) => {
+    const c = (n >> shift) & 255;
+    const v = amount < 0 ? c * (1 + amount) : c + (255 - c) * amount;
+    return Math.round(Math.min(255, Math.max(0, v)))
+      .toString(16)
+      .padStart(2, '0');
+  };
+  return `#${channel(16)}${channel(8)}${channel(0)}`;
+}
+
+const INK = '#231a1c';
+
+interface FaceLayout {
+  eyeY: number;
+  eyeDX: number;
+  eyeRX: number;
+  eyeRY: number;
+  mouthY: number;
+  mouthW: number;
+  brow: string;
+  blush: boolean;
+}
+
+function eyes(ctx: Ctx, f: FaceLayout, expression: Expression, blink: boolean) {
+  const pupil = f.eyeRX * (expression === 'surprised' ? 0.42 : 0.55);
+  for (const side of [-1, 1]) {
+    const x = side * f.eyeDX;
+    if (blink) {
+      ctx.beginPath();
+      ctx.moveTo(x - f.eyeRX, f.eyeY);
+      ctx.quadraticCurveTo(x, f.eyeY + f.eyeRY * 0.6, x + f.eyeRX, f.eyeY);
+      ctx.lineWidth = 0.013;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.ellipse(x, f.eyeY, f.eyeRX, f.eyeRY * (expression === 'surprised' ? 1.12 : 1), 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.lineWidth = 0.008;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, f.eyeY + f.eyeRY * 0.1, pupil, 0, Math.PI * 2);
+      ctx.fillStyle = INK;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x + pupil * 0.35, f.eyeY - pupil * 0.25, pupil * 0.32, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    }
+    // Eyebrows carry most of the expression.
+    const inner = x - side * f.eyeRX * 0.9;
+    const outer = x + side * f.eyeRX * 1.1;
+    let y = f.eyeY - f.eyeRY - 0.035;
+    let innerY = y;
+    let lift = -0.012;
+    if (expression === 'surprised') {
+      y -= 0.03;
+      innerY = y;
+      lift = -0.02;
+    } else if (expression === 'sad') innerY = y - 0.028;
+    else if (expression === 'angry') {
+      innerY = y + 0.025;
+      lift = 0;
+    } else if (expression === 'neutral') lift = -0.004;
+    ctx.beginPath();
+    ctx.moveTo(inner, innerY);
+    ctx.quadraticCurveTo((inner + outer) / 2, (innerY + y) / 2 + lift, outer, y);
+    ctx.lineWidth = 0.017;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = f.brow;
+    ctx.stroke();
+  }
+  if (f.blush) {
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(side * (f.eyeDX + f.eyeRX * 0.5), f.eyeY + f.eyeRY + 0.05, 0.045, 0.028, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 120, 140, 0.35)';
+      ctx.fill();
+    }
+  }
+}
+
+function mouth(ctx: Ctx, f: FaceLayout, expression: Expression, open: number) {
+  const { mouthY: y, mouthW: w } = f;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK;
+  if (open < 0.06) {
+    ctx.beginPath();
+    if (expression === 'surprised') {
+      ctx.ellipse(0, y + 0.01, w * 0.16, w * 0.2, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#5c1d2a';
+      ctx.fill();
+      ctx.lineWidth = 0.01;
+      ctx.stroke();
+      return;
+    }
+    const half = expression === 'neutral' || expression === 'angry' ? w * 0.32 : w * 0.5;
+    const curve = { happy: w * 0.45, neutral: w * 0.05, sad: -w * 0.35, angry: -w * 0.12, surprised: 0 }[expression];
+    ctx.moveTo(-half, y);
+    ctx.quadraticCurveTo(0, y + curve, half, y);
+    ctx.lineWidth = 0.015;
+    ctx.stroke();
+    return;
+  }
+  const h = w * (0.22 + 0.95 * open);
+  const ww = w * (expression === 'happy' ? 1.08 : 0.95) * (1 - 0.15 * open);
+  const shape = () => {
+    ctx.beginPath();
+    if (expression === 'happy') {
+      // A "D" mouth: flat on top, round underneath.
+      ctx.moveTo(-ww / 2, y);
+      ctx.quadraticCurveTo(0, y - h * 0.08, ww / 2, y);
+      ctx.bezierCurveTo(ww / 2, y + h * 0.8, -ww / 2, y + h * 0.8, -ww / 2, y);
+      ctx.closePath();
+    } else {
+      ctx.ellipse(0, y + h * 0.3, ww / 2, h / 2, 0, 0, Math.PI * 2);
+    }
+  };
+  ctx.save();
+  shape();
+  ctx.fillStyle = '#5c1d2a';
+  ctx.fill();
+  ctx.clip();
+  if (open > 0.25) {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(-ww / 2, y - h * 0.25, ww, h * 0.28);
+  }
+  ctx.beginPath();
+  ctx.ellipse(0, y + h * 0.72, ww * 0.32, h * 0.3, 0, 0, Math.PI * 2);
+  ctx.fillStyle = '#e0717e';
+  ctx.fill();
+  ctx.restore();
+  shape();
+  ctx.lineWidth = 0.011;
+  ctx.stroke();
+}
+
+function body(ctx: Ctx, color: string, path: (c: Ctx) => void) {
+  path(ctx);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = 0.014;
+  ctx.strokeStyle = shade(color, -0.4);
+  ctx.stroke();
+}
+
+function shine(ctx: Ctx, x: number, y: number, rx: number, ry: number) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, -0.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+  ctx.fill();
+}
+
+function leaf(ctx: Ctx, x: number, y: number, length: number, angle: number, color: string) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle);
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.quadraticCurveTo(length * 0.5, -length * 0.35, length, 0);
+  ctx.quadraticCurveTo(length * 0.5, length * 0.35, 0, 0);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = 0.01;
+  ctx.strokeStyle = shade(color, -0.35);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Draws a fruit and returns where its face goes. */
+function fruit(ctx: Ctx, design: CharacterDesign, s: CharacterStyle): FaceLayout {
+  const brow = shade(s.color, -0.6);
+  const face = (eyeY: number, eyeDX: number, mouthY: number, mouthW: number, eyeRX = 0.062, eyeRY = 0.078): FaceLayout => ({
+    eyeY,
+    eyeDX,
+    eyeRX,
+    eyeRY,
+    mouthY,
+    mouthW,
+    brow,
+    blush: s.expression === 'happy',
+  });
+  switch (design) {
+    case 'apple':
+      body(ctx, s.color, (c) => {
+        c.beginPath();
+        c.moveTo(0, -0.28);
+        c.bezierCurveTo(0.12, -0.42, 0.48, -0.36, 0.46, 0.02);
+        c.bezierCurveTo(0.45, 0.36, 0.2, 0.47, 0, 0.42);
+        c.bezierCurveTo(-0.2, 0.47, -0.45, 0.36, -0.46, 0.02);
+        c.bezierCurveTo(-0.48, -0.36, -0.12, -0.42, 0, -0.28);
+        c.closePath();
+      });
+      shine(ctx, -0.24, -0.12, 0.06, 0.12);
+      ctx.beginPath();
+      ctx.moveTo(0, -0.27);
+      ctx.quadraticCurveTo(0.01, -0.38, 0.05, -0.46);
+      ctx.lineWidth = 0.03;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#6b4a24';
+      ctx.stroke();
+      leaf(ctx, 0.04, -0.4, 0.2, -0.45, s.accent);
+      return face(-0.02, 0.13, 0.15, 0.17);
+    case 'orange':
+      body(ctx, s.color, (c) => {
+        c.beginPath();
+        c.arc(0, 0.04, 0.43, 0, Math.PI * 2);
+      });
+      ctx.fillStyle = shade(s.color, -0.12);
+      for (let i = 0; i < 26; i++) {
+        const a = i * 2.39996;
+        const r = 0.12 + ((i * 37) % 28) / 100;
+        const px = Math.cos(a) * r;
+        const py = 0.04 + Math.sin(a) * r;
+        if (Math.abs(px) < 0.24 && py > -0.15 && py < 0.28) continue;
+        ctx.beginPath();
+        ctx.arc(px, py, 0.008, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      shine(ctx, -0.22, -0.14, 0.06, 0.11);
+      leaf(ctx, 0.02, -0.38, 0.18, -0.6, s.accent);
+      return face(0, 0.13, 0.16, 0.17);
+    case 'strawberry': {
+      body(ctx, s.color, (c) => {
+        c.beginPath();
+        c.moveTo(0, -0.3);
+        c.bezierCurveTo(0.3, -0.36, 0.46, -0.2, 0.4, 0.05);
+        c.bezierCurveTo(0.33, 0.3, 0.12, 0.48, 0, 0.5);
+        c.bezierCurveTo(-0.12, 0.48, -0.33, 0.3, -0.4, 0.05);
+        c.bezierCurveTo(-0.46, -0.2, -0.3, -0.36, 0, -0.3);
+        c.closePath();
+      });
+      ctx.fillStyle = '#ffe17a';
+      for (let row = 0; row < 6; row++) {
+        for (let col = -4; col <= 4; col++) {
+          const px = col * 0.085 + (row % 2) * 0.042;
+          const py = -0.2 + row * 0.11;
+          const inside = Math.abs(px) < 0.42 - row * 0.055;
+          const onFace = Math.abs(px) < 0.22 && py > -0.12 && py < 0.28;
+          if (!inside || onFace) continue;
+          ctx.beginPath();
+          ctx.ellipse(px, py, 0.009, 0.016, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      for (let i = 0; i < 5; i++) leaf(ctx, 0, -0.31, 0.17, -Math.PI / 2 + (i - 2) * 0.62, s.accent);
+      return face(0, 0.12, 0.16, 0.15);
+    }
+    case 'banana':
+      body(ctx, s.color, (c) => {
+        c.beginPath();
+        c.moveTo(-0.05, -0.47);
+        c.bezierCurveTo(0.24, -0.4, 0.32, 0.1, 0.18, 0.42);
+        c.bezierCurveTo(0.12, 0.52, -0.12, 0.52, -0.18, 0.4);
+        c.bezierCurveTo(-0.32, 0.1, -0.3, -0.34, -0.05, -0.47);
+        c.closePath();
+      });
+      shine(ctx, -0.15, -0.05, 0.035, 0.16);
+      ctx.fillStyle = s.accent;
+      ctx.fillRect(-0.08, -0.53, 0.06, 0.08);
+      ctx.beginPath();
+      ctx.ellipse(0, 0.47, 0.05, 0.025, 0, 0, Math.PI * 2);
+      ctx.fillStyle = shade(s.accent, -0.2);
+      ctx.fill();
+      return face(-0.08, 0.085, 0.08, 0.12, 0.05, 0.065);
+    case 'avocado':
+      body(ctx, shade(s.accent, -0.1), (c) => {
+        c.beginPath();
+        c.moveTo(0, -0.46);
+        c.bezierCurveTo(0.2, -0.46, 0.24, -0.15, 0.36, 0.1);
+        c.bezierCurveTo(0.46, 0.36, 0.25, 0.5, 0, 0.5);
+        c.bezierCurveTo(-0.25, 0.5, -0.46, 0.36, -0.36, 0.1);
+        c.bezierCurveTo(-0.24, -0.15, -0.2, -0.46, 0, -0.46);
+        c.closePath();
+      });
+      ctx.save();
+      ctx.translate(0, 0.06);
+      ctx.scale(0.84, 0.86);
+      ctx.beginPath();
+      ctx.moveTo(0, -0.46);
+      ctx.bezierCurveTo(0.2, -0.46, 0.24, -0.15, 0.36, 0.1);
+      ctx.bezierCurveTo(0.46, 0.36, 0.25, 0.5, 0, 0.5);
+      ctx.bezierCurveTo(-0.25, 0.5, -0.46, 0.36, -0.36, 0.1);
+      ctx.bezierCurveTo(-0.24, -0.15, -0.2, -0.46, 0, -0.46);
+      ctx.fillStyle = s.color;
+      ctx.fill();
+      ctx.restore();
+      return face(0.08, 0.11, 0.24, 0.13);
+    case 'tomato':
+      body(ctx, s.color, (c) => {
+        c.beginPath();
+        c.ellipse(0, 0.06, 0.46, 0.38, 0, 0, Math.PI * 2);
+      });
+      shine(ctx, -0.24, -0.08, 0.07, 0.1);
+      for (let i = 0; i < 5; i++) leaf(ctx, 0, -0.3, 0.16, -Math.PI / 2 + (i - 2) * 0.75, s.accent);
+      ctx.beginPath();
+      ctx.moveTo(0, -0.31);
+      ctx.lineTo(0.02, -0.4);
+      ctx.lineWidth = 0.025;
+      ctx.strokeStyle = shade(s.accent, -0.2);
+      ctx.stroke();
+      return face(0.02, 0.14, 0.17, 0.18);
+    default:
+      return face(0, 0.12, 0.15, 0.16);
+  }
+}
+
+/** Draws a person (head and shoulders) and returns where the face goes. */
+function person(ctx: Ctx, design: CharacterDesign, s: CharacterStyle): FaceLayout {
+  const skin = s.color;
+  const hair = s.accent;
+  const hijab = design === 'mona';
+  const headScale = hijab ? 0.86 : 1;
+
+  // Long hair and headscarves fall behind the shoulders.
+  if (design === 'layla') {
+    ctx.beginPath();
+    ctx.moveTo(-0.29, 0.3);
+    ctx.bezierCurveTo(-0.39, -0.1, -0.31, -0.47, 0, -0.45);
+    ctx.bezierCurveTo(0.31, -0.47, 0.39, -0.1, 0.29, 0.3);
+    ctx.quadraticCurveTo(0, 0.36, -0.29, 0.3);
+    ctx.fillStyle = hair;
+    ctx.fill();
+  }
+
+  // Shoulders and shirt.
+  ctx.beginPath();
+  ctx.moveTo(-0.44, 0.52);
+  ctx.lineTo(-0.44, 0.38);
+  ctx.quadraticCurveTo(-0.42, 0.23, -0.18, 0.21);
+  ctx.lineTo(0.18, 0.21);
+  ctx.quadraticCurveTo(0.42, 0.23, 0.44, 0.38);
+  ctx.lineTo(0.44, 0.52);
+  ctx.closePath();
+  ctx.fillStyle = s.outfit;
+  ctx.fill();
+  ctx.lineWidth = 0.012;
+  ctx.strokeStyle = shade(s.outfit, -0.35);
+  ctx.stroke();
+
+  if (hijab) {
+    ctx.beginPath();
+    ctx.moveTo(-0.34, 0.34);
+    ctx.bezierCurveTo(-0.41, -0.1, -0.33, -0.47, 0, -0.47);
+    ctx.bezierCurveTo(0.33, -0.47, 0.41, -0.1, 0.34, 0.34);
+    ctx.quadraticCurveTo(0, 0.44, -0.34, 0.34);
+    ctx.fillStyle = hair;
+    ctx.fill();
+    ctx.lineWidth = 0.012;
+    ctx.strokeStyle = shade(hair, -0.3);
+    ctx.stroke();
+  } else {
+    // Neck, then ears behind the head.
+    ctx.fillStyle = shade(skin, -0.12);
+    ctx.fillRect(-0.08, 0.08, 0.16, 0.16);
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(side * 0.25, -0.07, 0.045, 0.065, 0, 0, Math.PI * 2);
+      ctx.fillStyle = skin;
+      ctx.fill();
+      ctx.lineWidth = 0.01;
+      ctx.strokeStyle = shade(skin, -0.3);
+      ctx.stroke();
+    }
+  }
+
+  // Head.
+  ctx.beginPath();
+  ctx.ellipse(0, -0.09, 0.25 * headScale, 0.3 * headScale, 0, 0, Math.PI * 2);
+  ctx.fillStyle = skin;
+  ctx.fill();
+  ctx.lineWidth = 0.012;
+  ctx.strokeStyle = shade(skin, -0.3);
+  ctx.stroke();
+
+  if (hijab) {
+    // The scarf's edge around the face.
+    ctx.beginPath();
+    ctx.ellipse(0, -0.09, 0.23, 0.28, 0, 0, Math.PI * 2);
+    ctx.lineWidth = 0.035;
+    ctx.strokeStyle = shade(hair, 0.12);
+    ctx.stroke();
+  }
+
+  // Hair on top.
+  ctx.fillStyle = hair;
+  if (design === 'sam' || design === 'omar') {
+    ctx.beginPath();
+    ctx.moveTo(-0.265, -0.05);
+    ctx.bezierCurveTo(-0.31, -0.58, 0.31, -0.58, 0.265, -0.05);
+    ctx.lineTo(0.24, -0.14);
+    ctx.quadraticCurveTo(0.12, design === 'omar' ? -0.22 : -0.19, 0.02, -0.21);
+    ctx.quadraticCurveTo(-0.14, design === 'omar' ? -0.25 : -0.22, -0.24, -0.13);
+    ctx.closePath();
+    ctx.fill();
+  } else if (design === 'layla') {
+    ctx.beginPath();
+    ctx.moveTo(-0.26, -0.03);
+    ctx.bezierCurveTo(-0.31, -0.56, 0.25, -0.6, 0.27, -0.1);
+    ctx.quadraticCurveTo(0.06, -0.3, -0.18, -0.16);
+    ctx.quadraticCurveTo(-0.22, -0.1, -0.26, -0.03);
+    ctx.closePath();
+    ctx.fill();
+  } else if (design === 'zane') {
+    for (let i = 0; i <= 12; i++) {
+      const a = Math.PI * (1.02 + (i / 12) * 0.96);
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * 0.25, -0.12 + Math.sin(a) * 0.27, 0.085, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.ellipse(0, -0.3, 0.22, 0.12, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const layout: FaceLayout = {
+    eyeY: -0.1,
+    eyeDX: 0.1 * headScale,
+    eyeRX: 0.042,
+    eyeRY: 0.05,
+    mouthY: 0.07 * headScale,
+    mouthW: 0.12,
+    brow: hijab ? '#3b2616' : shade(hair, 0.05),
+    blush: s.expression === 'happy',
+  };
+
+  if (design === 'omar') {
+    // A short beard around the jaw, leaving room for the mouth.
+    ctx.beginPath();
+    ctx.moveTo(-0.245, -0.03);
+    ctx.quadraticCurveTo(-0.24, 0.25, 0, 0.22);
+    ctx.quadraticCurveTo(0.24, 0.25, 0.245, -0.03);
+    ctx.lineTo(0.19, 0.0);
+    ctx.quadraticCurveTo(0.13, 0.15, 0, 0.15);
+    ctx.quadraticCurveTo(-0.13, 0.15, -0.19, 0.0);
+    ctx.closePath();
+    ctx.fillStyle = hair;
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(-0.07, 0.045);
+    ctx.quadraticCurveTo(0, 0.02, 0.07, 0.045);
+    ctx.lineWidth = 0.022;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = hair;
+    ctx.stroke();
+  }
+
+  // Nose.
+  ctx.beginPath();
+  ctx.moveTo(-0.018, -0.005);
+  ctx.quadraticCurveTo(0, 0.018, 0.018, -0.005);
+  ctx.lineWidth = 0.01;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = shade(skin, -0.35);
+  ctx.stroke();
+  return layout;
+}
+
+export const isPerson = (design: CharacterDesign) => ['sam', 'layla', 'omar', 'mona', 'zane'].includes(design);
+
+/**
+ * Draws a character centred at (cx, cy), `size` pixels tall, in the given pose.
+ */
+export function drawCharacter(ctx: Ctx, style: CharacterStyle, pose: Pose, cx: number, cy: number, size: number) {
+  ctx.save();
+  ctx.translate(cx, cy + pose.bob * size);
+  ctx.scale(style.flip ? -size : size, size);
+  const face = isPerson(style.design) ? person(ctx, style.design, style) : fruit(ctx, style.design, style);
+  eyes(ctx, face, style.expression, pose.blink);
+  mouth(ctx, face, style.expression, pose.mouth);
+  ctx.restore();
+}

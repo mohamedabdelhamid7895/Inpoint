@@ -2,7 +2,7 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { moveClip, trimClip } from '../../commands/clipCommands';
 import { clipEdges, snapClipStart, snapFrame } from '../../model/timeline';
 import { framesToTimecode } from '../../model/time';
-import { clipDuration, clipEnd, type Clip, type Id } from '../../model/types';
+import { clipDuration, clipEnd, trackAccepts, type Clip, type Id } from '../../model/types';
 import { useEditor } from '../../store/editorStore';
 import styles from './Timeline.module.css';
 import { gesture } from './zoom';
@@ -76,7 +76,7 @@ export function ClipView({ clip, selected, transitionWidth = 0 }: { clip: Clip; 
     // Every update in one drag shares a merge key, so the drag is a single undo step.
     if (state.mode === 'move') {
       const hovered = project.tracks.find((t) => t.id === trackUnderPointer(event.clientX, event.clientY));
-      const trackId = hovered && hovered.kind === current.kind ? hovered.id : current.trackId;
+      const trackId = hovered && trackAccepts(hovered.kind, current.kind) ? hovered.id : current.trackId;
       const start = snapClipStart(proposed, clipDuration(current), targets, threshold);
       dispatch(moveClip(project, clip.id, { trackId, start }, state.mergeKey));
     } else {

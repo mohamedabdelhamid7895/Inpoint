@@ -19,6 +19,7 @@
   --clip-video: #34b5a6;
   --clip-audio: #8fc95a;
   --clip-text: #f2c14e;
+  --clip-character: #ff9ec4;
   --clip-transition: #b49cff;
   --on-clip: #0e0f12;
   --success: #3ecf8e;
@@ -46,6 +47,7 @@
   --clip-video: #2a9d90;
   --clip-audio: #6fae3d;
   --clip-text: #e0a92e;
+  --clip-character: #e66a9b;
   --clip-transition: #8f72f0;
   --on-clip: #0e0f12;
   --success: #17804f;
