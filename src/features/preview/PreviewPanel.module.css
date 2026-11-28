@@ -126,3 +126,8 @@
     margin-bottom: var(--space-3);
   }
 }
+
+/* The captions toggle: lit while captions show. */
+.cc[aria-pressed='true'] {
+  color: var(--brand);
+}

@@ -44,6 +44,13 @@ const paths = {
   ),
   audio: <path d="M3 9.5v-3M5.5 11V5M8 13V3M10.5 11V5M13 9.5v-3" />,
   text: <path d="M3.5 4V3h9v1M8 3v10M6 13h4" />,
+  // Captions: a screen with two lines of text.
+  captions: (
+    <>
+      <rect x="1.75" y="3" width="12.5" height="10" rx="2" />
+      <path d="M4.5 8.5h4M10 8.5h1.5M4.5 10.75h2M8 10.75h3.5" />
+    </>
+  ),
   // A video camera with a spark: make a clip with AI.
   aiVideo: (
     <>

@@ -21,6 +21,9 @@ import {
   type Project,
   type TextStyle,
   type SceneDesign,
+  type Transcript,
+  type CaptionSettings,
+  DEFAULT_CAPTIONS,
 } from '../model/types';
 import { designInfo, moves, OFF_SCREEN, placeAt } from '../model/characters';
 import { sceneName } from '../model/scenes';
@@ -381,4 +384,29 @@ export function setScene(project: Project, clipId: Id, design: SceneDesign): Com
     before: { scene: clip.scene ?? null, name: clip.name },
     after: { scene: { design }, name },
   };
+}
+
+/** Sets (or, with null, removes) what is said in an audio or video clip, for captions. */
+export function setTranscript(project: Project, clipId: Id, transcript: Transcript | null, mergeKey?: string): Command | null {
+  const clip = project.clips[clipId];
+  if (!clip || (clip.kind !== 'audio' && clip.kind !== 'video')) return null;
+  const next = transcript && transcript.text.trim() ? transcript : null;
+  if (JSON.stringify(clip.transcript ?? null) === JSON.stringify(next)) return null;
+  return {
+    type: 'clip/props',
+    label: next ? `Captions for ${clip.name}` : `Remove captions from ${clip.name}`,
+    clipId,
+    before: { transcript: clip.transcript ?? null },
+    after: { transcript: next },
+    mergeKey,
+  };
+}
+
+/** Changes how captions look or whether they show, as one undoable step. */
+export function setCaptions(project: Project, patch: Partial<CaptionSettings>): Command | null {
+  const before = project.captions;
+  const after = { ...(before ?? DEFAULT_CAPTIONS), ...patch };
+  if (JSON.stringify(before ?? DEFAULT_CAPTIONS) === JSON.stringify(after)) return null;
+  const label = 'show' in patch ? (after.show ? 'Show captions' : 'Hide captions') : 'Caption style';
+  return { type: 'project/captions', label, before, after };
 }

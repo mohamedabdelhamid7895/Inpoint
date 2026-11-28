@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { MediaPool } from '../../engine/mediaPool';
+import { setCaptions } from '../../commands/clipCommands';
+import { captionSettings } from '../../engine/captions';
 import { onEnvelopeReady } from '../../engine/lipSync';
 import { setClockProvider } from '../../engine/playbackClock';
 import { Renderer } from '../../engine/renderer';
@@ -186,6 +188,18 @@ export function PreviewPanel() {
           <Button variant="ghost" icon="stepForward" aria-label="Next frame (hold to keep going)" shortcut={key('playhead.nextFrame')} {...stepForward} />
         </div>
         <span className={`type-timecode ${styles.muted}`}>{framesToTimecode(duration, project.fps)}</span>
+        <Button
+          variant="ghost"
+          icon="captions"
+          className={styles.cc}
+          aria-label="Captions"
+          aria-pressed={captionSettings(project).show}
+          title={captionSettings(project).show ? 'Hide captions' : 'Show captions'}
+          onClick={() => {
+            const command = setCaptions(useEditor.getState().project, { show: !captionSettings(useEditor.getState().project).show });
+            if (command) useEditor.getState().dispatch(command);
+          }}
+        />
       </footer>
     </section>
   );

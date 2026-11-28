@@ -1,5 +1,6 @@
 import { gradeOf, isNeutralGrade, textStyleOf, type Clip, type MediaAsset, type Project } from '../model/types';
 import { slateCard, textCard } from './cards';
+import { captionLayer } from './captionFrames';
 import { characterFrame } from './characterFrames';
 import { sceneCanvas } from './sceneArt';
 import type { DrawItem, TextureSource } from './renderer';
@@ -81,6 +82,19 @@ export function buildDrawItems(
       continue;
     }
     items.push({ ...media, grade, look });
+  }
+  // Captions go on top of everything.
+  const caption = captionLayer(project, frame, width, height);
+  if (caption) {
+    const { canvas, rect } = caption;
+    items.push({
+      key: `caption:${rect.w}x${rect.h}`,
+      source: canvas,
+      width: rect.w,
+      height: rect.h,
+      dynamic: true,
+      rect: { ...rect, frameWidth: width, frameHeight: height },
+    });
   }
   return items;
 }

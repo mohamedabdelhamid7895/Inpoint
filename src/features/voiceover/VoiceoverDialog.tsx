@@ -13,6 +13,7 @@ import {
   saveKey,
   type Progress,
 } from '../../voiceover/providers';
+import { setTranscript } from '../../commands/clipCommands';
 import { placeAssetAtPlayhead } from '../library/libraryActions';
 import styles from './VoiceoverDialog.module.css';
 
@@ -107,6 +108,10 @@ export function VoiceoverDialog({ open, onClose }: { open: boolean; onClose: () 
       setStatus({ state: 'error', message: result.errors[0] ?? 'The voiceover couldn’t be added to the timeline.' });
       return;
     }
+    // The script becomes the captions, timed to the voice.
+    const placed = Object.values(useEditor.getState().project.clips).find((c) => c.assetId === asset.id);
+    const captions = placed && setTranscript(useEditor.getState().project, placed.id, { text: text.trim(), source: 'script' });
+    if (captions) useEditor.getState().dispatch(captions);
     setText('');
     setStatus({ state: 'idle' });
     onClose();

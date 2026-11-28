@@ -78,7 +78,7 @@ export function loadEnvelope(assetId: Id, fps: number): Promise<Float32Array | n
 }
 
 /** The envelope if it's loaded; otherwise starts loading it and returns undefined. */
-function envelopeNow(assetId: Id, fps: number): Float32Array | null | undefined {
+export function envelopeNow(assetId: Id, fps: number): Float32Array | null | undefined {
   const key = `${assetId}@${fps}`;
   if (envelopes.has(key)) return envelopes.get(key);
   void loadEnvelope(assetId, fps);
@@ -113,6 +113,15 @@ export function voiceAssets(project: Project): Id[] {
     const voice = character.character!.voice;
     const candidates = voice === 'auto' ? Object.values(project.clips) : voice === 'none' ? [] : [project.clips[voice]];
     for (const clip of candidates) if (clip && hasSound(project, clip)) ids.add(clip.assetId!);
+  }
+  return [...ids];
+}
+
+/** Every asset whose loudness captions need, to time words (to load before export). */
+export function captionAssets(project: Project): Id[] {
+  const ids = new Set<Id>();
+  for (const clip of Object.values(project.clips)) {
+    if (clip.transcript?.text.trim() && !clip.transcript.words?.length && clip.assetId && hasSound(project, clip)) ids.add(clip.assetId);
   }
   return [...ids];
 }

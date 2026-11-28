@@ -100,3 +100,9 @@
   line-height: 32px;
   color: var(--text);
 }
+
+.subhead {
+  margin: var(--space-2) 0 0;
+  font-size: 20px;
+  line-height: 24px;
+}

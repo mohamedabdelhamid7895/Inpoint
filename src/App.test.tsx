@@ -237,6 +237,8 @@ describe('App: AI voiceover', () => {
 
     const added = Object.values(useEditor.getState().project.clips).find((c) => c.assetId === 'vo');
     expect(added).toMatchObject({ kind: 'audio', start: 30, trackId: 'A2' });
+    // The script becomes its captions.
+    expect(added?.transcript).toEqual({ text: 'Welcome', source: 'script' });
     spy.mockRestore();
   });
 });

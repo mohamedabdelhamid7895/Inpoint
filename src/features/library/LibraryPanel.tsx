@@ -9,6 +9,7 @@ import { Panel } from '../../ui/Panel';
 import type { ToolId } from '../rail/tools';
 import { addCharacterAtPlayhead, addSceneAtPlayhead, addTextAtPlayhead } from '../timeline/editActions';
 import { MediaLibrary } from './MediaLibrary';
+import { CaptionSettingsPanel } from '../captions/CaptionSettingsPanel';
 import styles from './LibraryPanel.module.css';
 
 interface LibraryProps {
@@ -42,7 +43,8 @@ export function LibraryPanel({ tool, importShortcut, onVoiceover, onAiVideo, onA
               <span className={styles.titleSample}>Add a title</span>
               <span className="type-caption">At the playhead, on the overlay track</span>
             </button>
-            <p className={`type-body ${styles.muted}`}>Captions for your voice are in Voice.</p>
+            <h3 className={`type-serif-heading ${styles.subhead}`}>Captions</h3>
+            <CaptionSettingsPanel />
           </div>
         </Panel>
       );
@@ -57,6 +59,8 @@ export function LibraryPanel({ tool, importShortcut, onVoiceover, onAiVideo, onA
             <Button variant="primary" icon="mic" onClick={onVoiceover}>
               AI voiceover
             </Button>
+            <h3 className={`type-serif-heading ${styles.subhead}`}>Captions</h3>
+            <CaptionSettingsPanel />
           </div>
         </Panel>
       );

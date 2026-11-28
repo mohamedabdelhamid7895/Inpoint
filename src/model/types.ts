@@ -69,7 +69,35 @@ export interface Clip {
   character?: CharacterStyle;
   /** Which drawn background a scene clip shows. */
   scene?: SceneStyle;
+  /** What is said in an audio or video clip, for captions. */
+  transcript?: Transcript;
 }
+
+/** One spoken word, timed in frames of the clip's source (so trims and splits keep it in place). */
+export interface CaptionWord {
+  text: string;
+  start: number;
+  end: number;
+}
+
+export interface Transcript {
+  text: string;
+  /** Where the words came from: typed by the user, the voiceover's script, or AI transcription. */
+  source: 'typed' | 'script' | 'ai';
+  /** Word timings from AI transcription. Without them, words are timed to the voice's loudness. */
+  words?: CaptionWord[];
+}
+
+export type CaptionStyleId = 'bold' | 'box' | 'clean';
+export type CaptionPosition = 'bottom' | 'middle' | 'top';
+
+export interface CaptionSettings {
+  show: boolean;
+  style: CaptionStyleId;
+  position: CaptionPosition;
+}
+
+export const DEFAULT_CAPTIONS: CaptionSettings = { show: true, style: 'bold', position: 'bottom' };
 
 export type SceneDesign = 'studio' | 'kitchen' | 'street' | 'park' | 'room' | 'beach' | 'stage' | 'night';
 
@@ -237,6 +265,8 @@ export interface Project {
   tracks: Track[];
   clips: Record<Id, Clip>;
   assets: Record<Id, MediaAsset>;
+  /** How captions look and whether they show. Missing means the defaults (shown). */
+  captions?: CaptionSettings;
 }
 
 export const clipDuration = (clip: Pick<Clip, 'inPoint' | 'outPoint'>): number => clip.outPoint - clip.inPoint;

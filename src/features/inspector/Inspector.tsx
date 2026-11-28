@@ -8,6 +8,7 @@ import { ColorPanel } from './ColorPanel';
 import { ScenePanel } from './ScenePanel';
 import { TextEditor } from './TextEditor';
 import { TransitionPanel } from './TransitionPanel';
+import { CaptionsPanel } from './CaptionsPanel';
 
 const KIND_LABELS: Record<string, string> = {
   video: 'Video',
@@ -51,6 +52,12 @@ export function Inspector() {
             <ColorPanel clip={clip} />
           </div>
         </>
+      )}
+
+      {(clip?.kind === 'audio' || clip?.kind === 'video') && clip.assetId && (
+        <div className={styles.section}>
+          <CaptionsPanel key={clip.id} clip={clip} />
+        </div>
       )}
 
       {clip?.kind === 'video' && clip.assetId && (
