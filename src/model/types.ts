@@ -88,7 +88,8 @@ export type CharacterDesign =
   | 'layla'
   | 'omar'
   | 'mona'
-  | 'zane';
+  | 'zane'
+  | 'yara';
 
 export type Expression = 'happy' | 'neutral' | 'surprised' | 'sad' | 'angry';
 

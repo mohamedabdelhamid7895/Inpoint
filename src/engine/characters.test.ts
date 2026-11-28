@@ -3,7 +3,7 @@ import { applyCommand } from '../commands/commands';
 import { addClip, characterClip, moveClip, setCharacter } from '../commands/clipCommands';
 import { emptyHistory } from '../commands/history';
 import { addCharacterAtPlayhead, voiceUnder } from '../features/timeline/editActions';
-import { defaultCharacterStyle, withDesign } from '../model/characters';
+import { CHARACTER_DESIGNS, defaultCharacterStyle, withDesign } from '../model/characters';
 import { trackAccepts, type Project } from '../model/types';
 import { createDemoProject } from '../store/demoProject';
 import { useEditor } from '../store/editorStore';
@@ -81,6 +81,10 @@ describe('lip-sync', () => {
     expect(blinks.some(Boolean)).toBe(true);
     expect(blinks.filter(Boolean).length).toBeLessThan(blinks.length / 5);
     expect(poseAt(project, project.clips.ch, 200)).toEqual(poseAt(project, project.clips.ch, 200));
+  });
+
+  it('has Yara among the people', () => {
+    expect(CHARACTER_DESIGNS.find((d) => d.id === 'yara')).toMatchObject({ name: 'Yara', group: 'people' });
   });
 
   it('shades colours', () => {

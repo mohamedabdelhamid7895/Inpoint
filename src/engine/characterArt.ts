@@ -350,6 +350,26 @@ function fruit(ctx: Ctx, design: CharacterDesign, s: CharacterStyle): FaceLayout
   }
 }
 
+/** A small hair bow. */
+function bow(ctx: Ctx, x: number, y: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.strokeStyle = shade(color, -0.4);
+  ctx.lineWidth = 0.008;
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + side * 0.065, y - 0.04);
+    ctx.lineTo(x + side * 0.065, y + 0.04);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, 0.02, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+}
+
 /** Draws a person (head and shoulders) and returns where the face goes. */
 function person(ctx: Ctx, design: CharacterDesign, s: CharacterStyle): FaceLayout {
   const skin = s.color;
@@ -409,6 +429,19 @@ function person(ctx: Ctx, design: CharacterDesign, s: CharacterStyle): FaceLayou
     }
   }
 
+  if (design === 'yara') {
+    // Two pigtails behind the head, tied with bows in her outfit colour.
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(side * 0.31, 0.0, 0.085, 0.14, side * -0.35, 0, Math.PI * 2);
+      ctx.fillStyle = hair;
+      ctx.fill();
+      ctx.lineWidth = 0.01;
+      ctx.strokeStyle = shade(hair, -0.3);
+      ctx.stroke();
+    }
+  }
+
   // Head.
   ctx.beginPath();
   ctx.ellipse(0, -0.09, 0.25 * headScale, 0.3 * headScale, 0, 0, Math.PI * 2);
@@ -446,6 +479,18 @@ function person(ctx: Ctx, design: CharacterDesign, s: CharacterStyle): FaceLayou
     ctx.quadraticCurveTo(-0.22, -0.1, -0.26, -0.03);
     ctx.closePath();
     ctx.fill();
+  } else if (design === 'yara') {
+    // Hair parted in the middle, swept to both sides.
+    ctx.beginPath();
+    ctx.moveTo(-0.265, -0.02);
+    ctx.bezierCurveTo(-0.31, -0.56, 0.31, -0.56, 0.265, -0.02);
+    ctx.quadraticCurveTo(0.22, -0.2, 0.02, -0.25);
+    ctx.lineTo(0, -0.21);
+    ctx.lineTo(-0.02, -0.25);
+    ctx.quadraticCurveTo(-0.22, -0.2, -0.265, -0.02);
+    ctx.closePath();
+    ctx.fill();
+    for (const side of [-1, 1]) bow(ctx, side * 0.255, -0.17, s.outfit);
   } else if (design === 'zane') {
     for (let i = 0; i <= 12; i++) {
       const a = Math.PI * (1.02 + (i / 12) * 0.96);
@@ -501,7 +546,7 @@ function person(ctx: Ctx, design: CharacterDesign, s: CharacterStyle): FaceLayou
   return layout;
 }
 
-export const isPerson = (design: CharacterDesign) => ['sam', 'layla', 'omar', 'mona', 'zane'].includes(design);
+export const isPerson = (design: CharacterDesign) => ['sam', 'layla', 'omar', 'mona', 'zane', 'yara'].includes(design);
 
 /** Draws the head (or the whole fruit) and its face in the unit box. */
 function upper(ctx: Ctx, style: CharacterStyle, pose: Pose) {
@@ -557,9 +602,11 @@ const PANTS = '#2f3e5c';
 
 /** A whole person: legs, shirt, the head-and-shoulders drawing scaled down, then arms. */
 function fullPerson(ctx: Ctx, style: CharacterStyle, pose: Pose) {
-  const foot = (fx: number, fy: number) => blob(ctx, fx + 0.025, fy + 0.005, 0.055, 0.028, SHOE);
-  limb(ctx, -0.085, 0.17, 0.3, pose.legL ?? REST_LEG, 0.075, PANTS, foot);
-  limb(ctx, 0.085, 0.17, 0.3, pose.legR ?? REST_LEG, 0.075, PANTS, foot);
+  const dress = style.design === 'yara';
+  const foot = (fx: number, fy: number) => blob(ctx, fx + 0.025, fy + 0.005, 0.055, 0.028, dress ? shade(style.outfit, -0.45) : SHOE);
+  const legs = dress ? '#3b3550' : PANTS;
+  limb(ctx, -0.085, 0.17, 0.3, pose.legL ?? REST_LEG, dress ? 0.06 : 0.075, legs, foot);
+  limb(ctx, 0.085, 0.17, 0.3, pose.legR ?? REST_LEG, dress ? 0.06 : 0.075, legs, foot);
   // Shirt.
   ctx.beginPath();
   ctx.moveTo(-0.2, -0.02);
@@ -572,6 +619,25 @@ function fullPerson(ctx: Ctx, style: CharacterStyle, pose: Pose) {
   ctx.lineWidth = 0.01;
   ctx.strokeStyle = shade(style.outfit, -0.35);
   ctx.stroke();
+  if (dress) {
+    // A flared skirt over the legs.
+    ctx.beginPath();
+    ctx.moveTo(-0.17, 0.12);
+    ctx.lineTo(0.17, 0.12);
+    ctx.quadraticCurveTo(0.23, 0.22, 0.26, 0.3);
+    ctx.quadraticCurveTo(0, 0.34, -0.26, 0.3);
+    ctx.quadraticCurveTo(-0.23, 0.22, -0.17, 0.12);
+    ctx.closePath();
+    ctx.fillStyle = style.outfit;
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-0.18, 0.13);
+    ctx.lineTo(0.18, 0.13);
+    ctx.lineWidth = 0.03;
+    ctx.strokeStyle = shade(style.outfit, 0.35);
+    ctx.stroke();
+  }
   ctx.save();
   ctx.translate(0, -0.25);
   ctx.scale(0.5, 0.5);

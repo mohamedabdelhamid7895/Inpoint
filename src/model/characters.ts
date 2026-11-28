@@ -22,6 +22,7 @@ export const CHARACTER_DESIGNS: DesignInfo[] = [
   { id: 'omar', name: 'Omar', group: 'people', color: '#b5774f', accent: '#23180f', outfit: '#3d9a6a' },
   { id: 'mona', name: 'Mona', group: 'people', color: '#d9a27c', accent: '#7d3c79', outfit: '#5b2f63' },
   { id: 'zane', name: 'Zane', group: 'people', color: '#7a4a2e', accent: '#141010', outfit: '#f2b632' },
+  { id: 'yara', name: 'Yara', group: 'people', color: '#e8b896', accent: '#5a3420', outfit: '#e85d9a' },
 ];
 
 export const designInfo = (id: CharacterDesign): DesignInfo => CHARACTER_DESIGNS.find((d) => d.id === id) ?? CHARACTER_DESIGNS[0];
