@@ -109,24 +109,44 @@ export function poseAt(project: Project, clip: Clip, frame: number): Pose {
 
 const canvases = new Map<string, HTMLCanvasElement>();
 
-/** The picture of a character clip at a frame, drawn into a canvas the size of the frame. */
-export function characterFrame(project: Project, clip: Clip, frame: number, width: number, height: number): HTMLCanvasElement | null {
+/**
+ * The room a character needs around its centre, in character heights: raised arms, a
+ * pointing hand, a jump and a dance's lean all stay inside it.
+ */
+export const CHARACTER_BOX = { left: 0.8, right: 0.8, top: 0.95, bottom: 0.6 };
+
+export interface CharacterLayer {
+  canvas: HTMLCanvasElement;
+  /** Where the canvas goes in the frame, in pixels. */
+  rect: { x: number; y: number; w: number; h: number };
+}
+
+/**
+ * The picture of a character clip at a frame, drawn into a canvas just big enough for it
+ * (not the whole frame), with where that canvas goes. Uploading a small texture each frame
+ * is what keeps playback smooth with several characters on screen.
+ */
+export function characterFrame(project: Project, clip: Clip, frame: number, width: number, height: number): CharacterLayer | null {
   const style = clip.character;
   if (!style) return null;
-  const key = `${clip.id}:${width}x${height}`;
+  const size = style.size * Math.min(width, height);
+  const w = Math.max(1, Math.ceil(size * (CHARACTER_BOX.left + CHARACTER_BOX.right)));
+  const h = Math.max(1, Math.ceil(size * (CHARACTER_BOX.top + CHARACTER_BOX.bottom)));
+  const key = `${clip.id}:${w}x${h}`;
   let canvas = canvases.get(key);
   if (!canvas) {
     canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = w;
+    canvas.height = h;
     canvases.set(key, canvas);
     if (canvases.size > 32) canvases.delete(canvases.keys().next().value!);
   }
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  ctx.clearRect(0, 0, width, height);
   const place = placeAt(style, clip, frame);
-  const size = style.size * Math.min(width, height);
-  drawCharacter(ctx, { ...style, flip: place.flip }, poseAt(project, clip, frame), place.x * width, place.y * height, size);
-  return canvas;
+  const x = Math.round(place.x * width - size * CHARACTER_BOX.left);
+  const y = Math.round(place.y * height - size * CHARACTER_BOX.top);
+  ctx.clearRect(0, 0, w, h);
+  drawCharacter(ctx, { ...style, flip: place.flip }, poseAt(project, clip, frame), place.x * width - x, place.y * height - y, size);
+  return { canvas, rect: { x, y, w, h } };
 }

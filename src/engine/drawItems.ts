@@ -38,8 +38,23 @@ export function buildDrawItems(
     if (clip.kind === 'audio') continue;
     const look = transition ? transitionLook(transition) : undefined;
     if (clip.kind === 'character') {
-      const canvas = characterFrame(project, clip, frame, width, height);
-      if (canvas) items.push({ key: `character:${clip.id}:${width}x${height}`, source: canvas, width, height, dynamic: true, look });
+      const layer = characterFrame(project, clip, frame, width, height);
+      if (layer) {
+        const { canvas, rect } = layer;
+        // Skip characters entirely off screen (walking in or out).
+        const visible = rect.x < width && rect.y < height && rect.x + rect.w > 0 && rect.y + rect.h > 0;
+        if (visible) {
+          items.push({
+            key: `character:${clip.id}:${rect.w}x${rect.h}`,
+            source: canvas,
+            width: rect.w,
+            height: rect.h,
+            dynamic: true,
+            look,
+            rect: { ...rect, frameWidth: width, frameHeight: height },
+          });
+        }
+      }
       continue;
     }
     if (clip.kind === 'scene') {

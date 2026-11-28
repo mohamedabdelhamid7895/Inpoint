@@ -72,6 +72,27 @@ export interface DrawItem {
   grade?: ColorGrade;
   /** How the layer looks at its point in a transition. */
   look?: TransitionLook;
+  /**
+   * Draw into this part of the frame instead of filling it: pixels of a frame that is
+   * `frameWidth` × `frameHeight`. Lets small layers (characters) upload small textures.
+   */
+  rect?: { x: number; y: number; w: number; h: number; frameWidth: number; frameHeight: number };
+}
+
+/** Where a layer's quad goes in clip space: its scale and centre. */
+export function quadPlacement(item: Pick<DrawItem, 'width' | 'height' | 'rect'>, bufferWidth: number, bufferHeight: number) {
+  if (!item.rect) {
+    const [sx, sy] = containScale(item.width, item.height, bufferWidth, bufferHeight);
+    return { sx, sy, cx: 0, cy: 0 };
+  }
+  const { x, y, w, h, frameWidth, frameHeight } = item.rect;
+  const [fx, fy] = containScale(frameWidth, frameHeight, bufferWidth, bufferHeight);
+  return {
+    sx: (w / frameWidth) * fx,
+    sy: (h / frameHeight) * fy,
+    cx: (((x + w / 2) / frameWidth) * 2 - 1) * fx,
+    cy: (1 - ((y + h / 2) / frameHeight) * 2) * fy,
+  };
 }
 
 function compile(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
@@ -175,9 +196,9 @@ export class Renderer {
       const look = item.look ?? transitionLook(undefined);
       if (!item.width || !item.height || !look.visible || look.opacity <= 0) continue;
       gl.bindTexture(gl.TEXTURE_2D, this.texture(item));
-      const [sx, sy] = containScale(item.width, item.height, gl.drawingBufferWidth, gl.drawingBufferHeight);
-      gl.uniform2f(u.u_scale, sx * look.scale, sy * look.scale);
-      gl.uniform2f(u.u_offset, look.offsetX * 2, 0);
+      const q = quadPlacement(item, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.uniform2f(u.u_scale, q.sx * look.scale, q.sy * look.scale);
+      gl.uniform2f(u.u_offset, q.cx * look.scale + look.offsetX * 2, q.cy * look.scale);
       gl.uniform1f(u.u_opacity, look.opacity);
       gl.uniform1f(u.u_brightness, look.brightness);
       gl.uniform1f(u.u_wipe, look.wipe >= 1 ? 2 : look.wipe);
