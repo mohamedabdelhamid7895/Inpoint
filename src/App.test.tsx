@@ -200,3 +200,15 @@ describe('App: keyboard shortcuts dialog', () => {
     expect(useKeymap.getState().base).toBe('premiere');
   });
 });
+
+describe('App: export', () => {
+  it('opens the export dialog and reports when the browser can’t encode', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+    const dialog = screen.getByRole('dialog', { name: 'Export video' });
+    await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Size' }), '720p');
+    await user.click(within(dialog).getByRole('button', { name: 'Export MP4' }));
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('can’t encode H.264');
+  });
+});

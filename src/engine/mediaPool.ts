@@ -1,8 +1,8 @@
 import { mediaUrl } from '../media/mediaRegistry';
-import { gradeOf, isNeutralGrade, textStyleOf, type Clip, type Id, type Project } from '../model/types';
-import { slateCard, textCard } from './cards';
+import type { Clip, Id, Project } from '../model/types';
+import { buildDrawItems } from './drawItems';
 import type { DrawItem } from './renderer';
-import { activeEnd, activeLayers, needsSeek, sourceTimeAt, transitionLook } from './scene';
+import { activeEnd, needsSeek, sourceTimeAt } from './scene';
 
 const PRELOAD_SECONDS = 2;
 /** While playing, don't seek the same element more often than this. */
@@ -156,40 +156,27 @@ export class MediaPool {
       }
     }
 
-    // Build draw items for the visible layers.
-    const items: DrawItem[] = [];
-    for (const { clip, transition } of activeLayers(project, frame)) {
-      if (clip.kind === 'audio') continue;
-      const look = transition ? transitionLook(transition) : undefined;
-      const clipGrade = gradeOf(clip);
-      const grade = original || isNeutralGrade(clipGrade) ? undefined : clipGrade;
-      if (clip.kind === 'text') {
-        const style = textStyleOf(clip);
-        const card = textCard(style, width, height);
-        items.push({ key: `text:${JSON.stringify(style)}:${width}x${height}`, source: card, width, height, dynamic: false });
-        continue;
-      }
-      const asset = clip.assetId ? project.assets[clip.assetId] : undefined;
-      const url = asset ? mediaUrl(asset.id) : undefined;
-      if (!asset || !url) {
-        const note = asset?.thumbnail ? 'Media offline: import the file again' : 'Sample clip: import your own media';
-        const card = slateCard(clip.name, clip.kind, note, 1280, 720);
-        items.push({ key: `slate:${clip.name}:${note}`, source: card, width: 1280, height: 720, dynamic: false, grade, look });
-        continue;
-      }
-      if (asset.kind === 'image') {
-        const image = this.image(asset.id, url);
-        if (image.complete && image.naturalWidth) {
-          items.push({ key: `img:${asset.id}`, source: image, width: image.naturalWidth, height: image.naturalHeight, dynamic: false, grade, look });
+    return buildDrawItems(
+      project,
+      frame,
+      width,
+      height,
+      (clip, asset) => {
+        const url = asset ? mediaUrl(asset.id) : undefined;
+        if (!asset || !url) return 'missing';
+        if (asset.kind === 'image') {
+          const image = this.image(asset.id, url);
+          return image.complete && image.naturalWidth
+            ? { key: `img:${asset.id}`, source: image, width: image.naturalWidth, height: image.naturalHeight, dynamic: false }
+            : null;
         }
-        continue;
-      }
-      const video = this.media.get(clip.id)?.element;
-      if (video instanceof HTMLVideoElement && video.readyState >= 2 && video.videoWidth) {
-        items.push({ key: `video:${clip.id}`, source: video, width: video.videoWidth, height: video.videoHeight, dynamic: true, grade, look });
-      }
-    }
-    return items;
+        const video = this.media.get(clip.id)?.element;
+        return video instanceof HTMLVideoElement && video.readyState >= 2 && video.videoWidth
+          ? { key: `video:${clip.id}`, source: video, width: video.videoWidth, height: video.videoHeight, dynamic: true }
+          : null;
+      },
+      original,
+    );
   }
 
   /** What the playback clock should follow at `frame` (see ClockSource). */

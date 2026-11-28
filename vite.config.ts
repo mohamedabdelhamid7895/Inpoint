@@ -7,6 +7,8 @@ export default defineConfig({
   // a custom domain or a local preview, whatever the letter case of the URL.
   base: './',
   plugins: [react()],
+  // The exporter (video encoding and MP4 writing) is a ~560 kB chunk loaded only on export.
+  build: { chunkSizeWarningLimit: 600 },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

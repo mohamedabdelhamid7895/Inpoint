@@ -8,9 +8,10 @@ interface TopBarProps {
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
   onOpenShortcuts: () => void;
+  onExport: () => void;
 }
 
-export function TopBar({ theme, onToggleTheme, onOpenShortcuts }: TopBarProps) {
+export function TopBar({ theme, onToggleTheme, onOpenShortcuts, onExport }: TopBarProps) {
   const name = useEditor((s) => s.project.name);
   const canUndo = useEditor((s) => s.history.past.length > 0);
   const canRedo = useEditor((s) => s.history.future.length > 0);
@@ -61,7 +62,7 @@ export function TopBar({ theme, onToggleTheme, onOpenShortcuts }: TopBarProps) {
           aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
           onClick={onToggleTheme}
         />
-        <Button variant="primary" icon="export" disabled title="Export arrives in phase 5">
+        <Button variant="primary" icon="export" onClick={onExport}>
           Export
         </Button>
       </div>

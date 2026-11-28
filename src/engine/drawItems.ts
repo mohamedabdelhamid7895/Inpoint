@@ -1,0 +1,56 @@
+import { gradeOf, isNeutralGrade, textStyleOf, type Clip, type MediaAsset, type Project } from '../model/types';
+import { slateCard, textCard } from './cards';
+import type { DrawItem, TextureSource } from './renderer';
+import { activeLayers, transitionLook } from './scene';
+
+/** A picture for a media clip at a frame, from wherever the caller gets frames. */
+export interface MediaFrame {
+  key: string;
+  source: TextureSource;
+  width: number;
+  height: number;
+  dynamic: boolean;
+}
+
+/**
+ * Finds the picture for a video or image clip. Returns `null` while it isn't ready
+ * (skipped this frame), or `'missing'` when the clip has no media (a slate is drawn).
+ */
+export type FrameResolver = (clip: Clip, asset: MediaAsset | undefined, sourceTime: number) => MediaFrame | null | 'missing';
+
+/**
+ * What to draw at a frame, bottom layer first: titles, media frames and slates, each with
+ * its colour grade and transition look. Preview and export both build their frames with
+ * this, so an export matches what the preview showed.
+ */
+export function buildDrawItems(
+  project: Project,
+  frame: number,
+  width: number,
+  height: number,
+  resolve: FrameResolver,
+  original = false,
+): DrawItem[] {
+  const items: DrawItem[] = [];
+  for (const { clip, transition, sourceTime } of activeLayers(project, frame)) {
+    if (clip.kind === 'audio') continue;
+    const look = transition ? transitionLook(transition) : undefined;
+    if (clip.kind === 'text') {
+      const style = textStyleOf(clip);
+      items.push({ key: `text:${JSON.stringify(style)}:${width}x${height}`, source: textCard(style, width, height), width, height, dynamic: false, look });
+      continue;
+    }
+    const clipGrade = gradeOf(clip);
+    const grade = original || isNeutralGrade(clipGrade) ? undefined : clipGrade;
+    const asset = clip.assetId ? project.assets[clip.assetId] : undefined;
+    const media = resolve(clip, asset, sourceTime);
+    if (media === null) continue;
+    if (media === 'missing') {
+      const note = asset?.thumbnail ? 'Media offline: import the file again' : 'Sample clip: import your own media';
+      items.push({ key: `slate:${clip.name}:${note}`, source: slateCard(clip.name, clip.kind, note, 1280, 720), width: 1280, height: 720, dynamic: false, grade, look });
+      continue;
+    }
+    items.push({ ...media, grade, look });
+  }
+  return items;
+}

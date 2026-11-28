@@ -23,6 +23,7 @@ An open-source video editor that runs entirely in the browser. The timeline, ren
 - Trim handles on both clip edges, with snapping, limited to the source media's length
 - Split at playhead (selected clips, or every clip under the playhead), delete and ripple delete
 - Keyboard editing: nudge clips by a frame or a second, move them between tracks, trim to the playhead
+- Export to MP4: 1080p or 720p, H.264 video with the mixed sound of every clip (AAC, or Opus where the browser has no AAC encoder), with progress, time left and cancel. Frames are decoded exactly and drawn by the same renderer as the preview, so the file matches what you saw. Runs entirely in the browser
 - Rebindable shortcuts (press ? or the keyboard button): switch to the Premiere Pro or Final Cut Pro keymap in one step, or change any action by pressing new keys, with conflict warnings; shortcuts work with any keyboard layout, Arabic included
 - Timeline zoom, ruler scrubbing and frame-accurate playhead navigation
 - Keyboard shortcuts through a keymap system that is ready for Premiere Pro and Final Cut Pro keymaps
@@ -68,7 +69,8 @@ UI panels ──commands──▶ Command bus (undo/redo history) ──apply─
 - **Commands** (`src/commands`): `clip/add`, `clip/remove`, `clip/update` and `batch`. Each one can apply and revert itself. Factories such as `moveClip` and `splitClip` validate the edit (no overlaps, source limits) and return `null` when it isn't allowed.
 - **History** (`src/commands/history.ts`): capped at 200 steps; updates that share a merge key collapse into one step.
 - **Media** (`src/media`): reads metadata and thumbnails at import; the files themselves stay in a registry of object URLs, outside the serializable project.
-- **Engine** (`src/engine`): `activeLayers` finds what's on screen at a frame; `MediaPool` keeps one media element per clip and seeks or drift-corrects it against the playhead; `Renderer` draws the layers as textured quads in WebGL2, with one fragment shader for the colour grade and the transition (opacity, brightness, wipe edge), and a vertex offset and scale for slides and zooms. Export (phase 5) will call the same code.
+- **Engine** (`src/engine`): `activeLayers` finds what's on screen at a frame; `MediaPool` keeps one media element per clip and seeks or drift-corrects it against the playhead; `Renderer` draws the layers as textured quads in WebGL2, with one fragment shader for the colour grade and the transition (opacity, brightness, wipe edge), and a vertex offset and scale for slides and zooms. Export calls the same code through the shared `buildDrawItems`.
+- **Export** (`src/export`): decodes source frames exactly with WebCodecs (via [Mediabunny](https://mediabunny.dev)), renders each frame with the preview's renderer, mixes sound in an `OfflineAudioContext`, and writes an MP4. It loads only when you export, so the editor itself stays small (about 96 kB gzipped).
 - **Persistence** (`src/persistence`): debounced autosave of the project JSON and the imported files to IndexedDB, restored on load.
 - **Store** (`src/store`): a small Zustand store; the UI only changes the project through `dispatch`.
 - **Shortcuts** (`src/shortcuts`): action ids mapped to key chords; Inpoint, Premiere Pro and Final Cut Pro keymaps; rebinding that never leaves conflicts; keys read by physical position so any keyboard layout works.
@@ -80,10 +82,10 @@ UI panels ──commands──▶ Command bus (undo/redo history) ──apply─
 2. ✅ Timeline: import, trim handles, moving clips between tracks, ripple delete, keyboard editing
 3. ✅ Preview engine: WebGL2 renderer, playback clock, audio sync, text layer, autosave
 4. ✅ Transitions, colour grading and presets
-5. Rebindable shortcuts with Premiere Pro and Final Cut Pro keymaps (✅), WebCodecs export, AI voiceover (Kokoro in the browser, ElevenLabs with your own key)
+5. Rebindable shortcuts with Premiere Pro and Final Cut Pro keymaps (✅), WebCodecs export to MP4 (✅), AI voiceover (Kokoro in the browser, ElevenLabs with your own key)
 6. Performance and accessibility pass, demo video, launch
 
-Browser support: Chrome and Edge first, Safari 26+ supported. Export (phase 5) needs WebCodecs.
+Browser support: Chrome and Edge first, Safari 26+ supported. Export needs WebCodecs with an H.264 encoder.
 
 ## Development
 
