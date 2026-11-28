@@ -4,11 +4,13 @@ An open-source video editor that runs entirely in the browser. The timeline, ren
 
 **Live demo:** https://mohamedabdelhamid7895.github.io/Inpoint/
 
-> Inpoint is being built in public in six phases. Phases 1 to 4 are done: foundations, timeline, preview engine, and transitions with colour. See the [project spec](docs/rfc-0001-inpoint.md) for the full plan.
+> Inpoint is being built in public. Phases 1 to 6 are done, plus a redesign, captions and photo characters. See the [project spec](docs/rfc-0001-inpoint.md) for the full plan.
 
 ## What works today
 
-- Editor layout: media library, preview, inspector and a multi-track timeline (text, video, audio)
+- Editor layout: a tool rail (Media, People, Scenes, Text, Voice, AI video) opens each library next to the preview; the inspector and a multi-track timeline (text, video, audio) float as cards around a softly lit stage. On phones the video fills the screen, the timeline is a drawer and every panel opens as a bottom sheet
+- Captions over the video, Reels style: a voiceover's script becomes its captions automatically; type what is said on any clip, or transcribe it with Whisper running in your browser (word timings, about 99 languages). Pages of a few words with the spoken word highlighted, in Bold, Box or Clean style, at the bottom, middle or top. One switch (the captions button under the preview) turns them off, and exports follow
+- Characters from your own photos: upload a picture of a person or a fruit, remove a plain background in one click, drag the Eyes and Mouth markers onto the face, and it becomes a character that talks with the voiceover, blinks, and (with arms and legs on) walks, waves and dances. Keep the real eyes for people or add cartoon eyes for objects. Saved under Your characters to reuse
 - Transitions between clips that touch on a track: crossfade, dip to black, wipe, slide and zoom, with adjustable length; the outgoing clip keeps playing through the blend, and the timeline marks each transition
 - Colour grading per clip: exposure, contrast, saturation, temperature, tint, highlights, shadows and vignette, done in a WebGL shader; one-click presets (Cinematic, Punchy, Vintage, Faded, Warm, Cool, Black & white), your own saved presets, reset, and a Compare toggle to see the original
 - Write text on the video: add a text clip at the playhead (button or T), then type it in the inspector and set its size, colour and position (top, middle, bottom); several lines are fine and every edit can be undone
@@ -24,16 +26,16 @@ An open-source video editor that runs entirely in the browser. The timeline, ren
 - Split at playhead (selected clips, or every clip under the playhead), delete and ripple delete
 - Keyboard editing: nudge clips by a frame or a second, move them between tracks, trim to the playhead
 - Export to MP4: 1080p or 720p, H.264 video with the mixed sound of every clip (AAC, or Opus where the browser has no AAC encoder), with progress, time left and cancel. Frames are decoded exactly and drawn by the same renderer as the preview, so the file matches what you saw. Runs entirely in the browser
-- AI voiceover (microphone button in Media): type a script and get a voiceover clip at the playhead, either free and private with the open-source Kokoro model running in your browser (English), or with ElevenLabs voices using your own API key (Arabic and many other languages). If every audio track is busy at the playhead, a new one is added
-- Talking characters (smiley button in the timeline, or ⇧C): 12 original cartoon characters, 6 people (including Yara, a girl with pigtails and a dress, and one in a hijab) and 6 fruit, drawn in code. Full body or close-up. Full-body characters stand, walk, wave, point, jump, dance or cheer, and can move across the frame during a clip (one click to walk in from the left or right; splitting a walk keeps it continuous). Each one moves its mouth with a voice on the timeline, blinks and breathes, and has moods, colours, skin tones, size, position and a mirror option. It follows the voiceover under the playhead and lasts as long as it. Lip-sync reads the sound's loudness frame by frame, so it is free, private, works with any language, and the export matches the preview
-- Drawn backgrounds (picture button, or ⇧B): kitchen, street, park, living room, beach, stage, night city and studio, drawn in code to fit any frame shape, with colour presets
-- Vertical and square video: pick 16:9, 9:16 (TikTok, Reels, Shorts) or 1:1 in the inspector when nothing is selected; export sizes follow the shape
-- AI video (sparkle button in Media): describe a clip, with dialogue in quotes, and get a realistic video from Google's Gemini Omni Flash or Kling 4.0 Flash on fal.ai, using your own API key. Optionally start from an image in your library to keep a character consistent. Prompt starters for talking-fruit and talking-object videos. The clip lands at the playhead
+- AI voiceover (Voice in the tool rail): type a script and get a voiceover clip at the playhead, either free and private with the open-source Kokoro model running in your browser (English), or with ElevenLabs voices using your own API key (Arabic and many other languages). If every audio track is busy at the playhead, a new one is added
+- Talking characters (People in the tool rail, or ⇧C): 12 original cartoon characters, 6 people (including Yara, a girl with pigtails and a dress, and one in a hijab) and 6 fruit, drawn in code. Full body or close-up. Full-body characters stand, walk, wave, point, jump, dance or cheer, and can move across the frame during a clip (one click to walk in from the left or right; splitting a walk keeps it continuous). Each one moves its mouth with a voice on the timeline, blinks and breathes, and has moods, colours, skin tones, size, position and a mirror option. It follows the voiceover under the playhead and lasts as long as it. Lip-sync reads the sound's loudness frame by frame, so it is free, private, works with any language, and the export matches the preview
+- Drawn backgrounds (Scenes in the tool rail, or ⇧B): kitchen, street, park, living room, beach, stage, night city and studio, drawn in code to fit any frame shape, with colour presets
+- Vertical and square video: pick 16:9, 9:16 (TikTok, Reels, Shorts) or 1:1 at the top of the editor; export sizes follow the shape
+- AI video (AI video in the tool rail): describe a clip, with dialogue in quotes, and get a realistic video from Google's Gemini Omni Flash or Kling 4.0 Flash on fal.ai, using your own API key. Optionally start from an image in your library to keep a character consistent. Prompt starters for talking-fruit and talking-object videos. The clip lands at the playhead
 - Rebindable shortcuts (press ? or the keyboard button): switch to the Premiere Pro or Final Cut Pro keymap in one step, or change any action by pressing new keys, with conflict warnings; shortcuts work with any keyboard layout, Arabic included
 - Timeline zoom, ruler scrubbing and frame-accurate playhead navigation
 - Keyboard shortcuts through a keymap system that is ready for Premiere Pro and Final Cut Pro keymaps
 - Edit history panel in the inspector
-- Dark and light themes from the [Inpoint design system](design/tokens.json)
+- Dark and light themes from the [Inpoint design system](design/tokens.json) (Geist and Instrument Serif); follows your device until you pick one
 
 ## Keyboard shortcuts
 
@@ -81,6 +83,8 @@ UI panels ──commands──▶ Command bus (undo/redo history) ──apply─
 - **Characters** (`src/engine/characterArt.ts`, `characterFrames.ts`, `lipSync.ts`): characters are Canvas 2D paths in a unit box, drawn per frame into a canvas the renderer uploads like any other layer. Each audio file is decoded once into a per-frame loudness envelope (RMS, normalised to its loud parts, fast attack and slower release); the mouth opens with the envelope of the linked clip. Blinks come from a hash of the clip id, so every frame is deterministic and export needs no special path beyond loading the envelopes first.
 - **Animation** (`characterFrames.ts`, `sceneArt.ts`): full-body characters are a rubber-hose rig: each arm and leg is a curved stroke from a joint, posed per frame by the action (walk cycles, waves, jumps with squash, dances), all from the frame number, so preview and export match. Moving characters interpolate from a start to an end point over the clip; a split hands the midpoint to both halves. Backgrounds are drawn once per frame size and cached.
 - **AI video** (`src/aivideo`): Gemini Omni Flash through the Gemini Interactions API (one request, video returned inline) and fal.ai's queue (submit, poll, download) for Kling 4.0 Flash or any fal video model. Calls go from the browser with the user's key.
+- **Captions** (`src/engine/captions.ts`, `captionArt.ts`, `src/captions`): a clip's transcript holds its text and, when known, word times in source frames, so trims and splits keep them right. Typed text is spread over the clip by syllable length and nudged to the loud parts of its sound. Pages break at sentences, pauses and length, and are drawn as the top layer. Whisper (transformers.js 4.3.2, `whisper-base_timestamped`) runs in a module worker loaded from a CDN on first use.
+- **Photo characters** (`src/media/cutout.ts`, `src/engine/photoCache.ts`): background removal flood-fills from the picture's edges through pixels close to the edge colour, softens the cut and trims to the content. The cut-out is saved as a PNG in the library, and the character art places eyes, mouth and limbs at the user's markers.
 - **Voiceover** (`src/voiceover`): Kokoro runs in a Web Worker, loaded from a CDN on first use (pinned to kokoro-js 1.2.1; the ~90 MB model is cached by the browser); ElevenLabs is called straight from the browser with the user's key. Results become normal imported audio.
 - **Persistence** (`src/persistence`): debounced autosave of the project JSON and the imported files to IndexedDB, restored on load.
 - **Store** (`src/store`): a small Zustand store; the UI only changes the project through `dispatch`.
@@ -95,7 +99,8 @@ UI panels ──commands──▶ Command bus (undo/redo history) ──apply─
 4. ✅ Transitions, colour grading and presets
 5. ✅ Rebindable shortcuts with Premiere Pro and Final Cut Pro keymaps, WebCodecs export to MP4, AI voiceover (Kokoro in the browser, ElevenLabs with your own key), talking characters with lip-sync, full-body animation, drawn backgrounds, vertical video, AI video generation
 6. ✅ Performance and accessibility pass: characters render into small layers (about 45% faster playback on a stress project); axe-core reports no WCAG 2.2 AA issues across the editor, every panel and dialog in both themes; full keyboard use
-7. Demo video, launch
+7. ✅ Redesign ("Best of each": dark and light, desktop and phone), Reels-style captions with in-browser transcription, characters from your photos
+8. Demo video, launch
 
 Browser support: Chrome and Edge first, Safari 26+ supported. Export needs WebCodecs with an H.264 encoder.
 

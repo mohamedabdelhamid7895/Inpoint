@@ -33,12 +33,16 @@ import styles from './App.module.css';
 
 type Theme = 'dark' | 'light';
 
+/** The theme the user picked, or else the device's light or dark setting. */
 const readTheme = (): Theme => {
+  let saved: string | null = null;
   try {
-    return localStorage.getItem('inpoint.theme') === 'light' ? 'light' : 'dark';
+    saved = localStorage.getItem('inpoint.theme');
   } catch {
-    return 'dark';
+    // Storage can be unavailable (private mode).
   }
+  if (saved === 'light' || saved === 'dark') return saved;
+  return typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
 };
 
 const editor = () => useEditor.getState();
