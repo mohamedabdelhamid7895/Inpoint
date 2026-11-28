@@ -5,6 +5,7 @@ import App from './App';
 import { emptyHistory } from './commands/history';
 import { createDemoProject } from './store/demoProject';
 import { useEditor } from './store/editorStore';
+import { useKeymap } from './shortcuts/keymapStore';
 
 const timeline = () => within(screen.getByRole('region', { name: 'Timeline' }));
 const clipButton = (name: string) => timeline().getAllByRole('button', { name: new RegExp(`^${name}`) })[0];
@@ -153,5 +154,49 @@ describe('App: writing text', () => {
     useEditor.getState().undo();
     useEditor.getState().undo();
     expect(useEditor.getState().project.clips[id].text?.content).toBe('Title');
+  });
+});
+
+describe('App: keyboard shortcuts dialog', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useKeymap.getState().switchBase('inpoint');
+  });
+
+  it('opens with ?, rebinds split to K, and the new key works', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.keyboard('?');
+    const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    await user.click(within(dialog).getByRole('button', { name: 'Change shortcut for Split at playhead' }));
+    await user.keyboard('k');
+    expect(useKeymap.getState().keymap.bindings['timeline.split']).toEqual(['K']);
+    await user.click(within(dialog).getByRole('button', { name: 'Done' }));
+
+    useEditor.getState().setPlayhead(60);
+    const before = Object.keys(useEditor.getState().project.clips).length;
+    await user.keyboard('k');
+    expect(Object.keys(useEditor.getState().project.clips).length).toBeGreaterThan(before);
+  });
+
+  it('asks before taking a key that another action uses', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }));
+    const dialog = screen.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    await user.click(within(dialog).getByRole('button', { name: 'Change shortcut for Split at playhead' }));
+    await user.keyboard('q');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Trim clip start to playhead');
+    await user.click(within(dialog).getByRole('button', { name: 'Use it here' }));
+    expect(useKeymap.getState().keymap.bindings['timeline.split']).toEqual(['Q']);
+    expect(useKeymap.getState().keymap.bindings['clip.trimStart']).toEqual([]);
+  });
+
+  it('switches the whole keymap to Premiere Pro', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Keyboard shortcuts' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Keymap' }), 'premiere');
+    expect(useKeymap.getState().base).toBe('premiere');
   });
 });

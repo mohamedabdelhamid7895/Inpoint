@@ -1,5 +1,5 @@
 import { newProject, useSaveStatus } from '../../persistence/session';
-import { defaultKeymap, formatChord, isMacPlatform } from '../../shortcuts/keymap';
+import { useShortcutLabel } from '../../shortcuts/keymapStore';
 import { useEditor } from '../../store/editorStore';
 import { Button } from '../../ui/Button';
 import styles from './TopBar.module.css';
@@ -7,18 +7,18 @@ import styles from './TopBar.module.css';
 interface TopBarProps {
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
+  onOpenShortcuts: () => void;
 }
 
-export function TopBar({ theme, onToggleTheme }: TopBarProps) {
+export function TopBar({ theme, onToggleTheme, onOpenShortcuts }: TopBarProps) {
   const name = useEditor((s) => s.project.name);
   const canUndo = useEditor((s) => s.history.past.length > 0);
   const canRedo = useEditor((s) => s.history.future.length > 0);
   const undo = useEditor((s) => s.undo);
   const redo = useEditor((s) => s.redo);
   const save = useSaveStatus();
-  const isMac = isMacPlatform();
   const saveLabel = { idle: '', saving: 'Saving…', saved: 'Saved in this browser', error: 'Not saved' }[save.status];
-  const chord = (action: 'edit.undo' | 'edit.redo') => formatChord(defaultKeymap.bindings[action][0], isMac);
+  const chord = useShortcutLabel();
 
   return (
     <header className={styles.bar}>
@@ -54,6 +54,7 @@ export function TopBar({ theme, onToggleTheme }: TopBarProps) {
         />
         <Button variant="ghost" icon="undo" aria-label="Undo" shortcut={chord('edit.undo')} disabled={!canUndo} onClick={undo} />
         <Button variant="ghost" icon="redo" aria-label="Redo" shortcut={chord('edit.redo')} disabled={!canRedo} onClick={redo} />
+        <Button variant="ghost" icon="keyboard" aria-label="Keyboard shortcuts" shortcut={chord('help.shortcuts')} onClick={onOpenShortcuts} />
         <Button
           variant="ghost"
           icon={theme === 'dark' ? 'sun' : 'moon'}

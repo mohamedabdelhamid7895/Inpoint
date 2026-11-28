@@ -5,7 +5,7 @@ import { Renderer } from '../../engine/renderer';
 import { containScale } from '../../engine/scene';
 import { framesToTimecode } from '../../model/time';
 import { projectDuration } from '../../model/types';
-import { defaultKeymap, formatChord, isMacPlatform } from '../../shortcuts/keymap';
+import { useShortcutLabel } from '../../shortcuts/keymapStore';
 import { useEditor } from '../../store/editorStore';
 import { Button } from '../../ui/Button';
 import { useRepeatPress } from '../../ui/useRepeatPress';
@@ -125,9 +125,7 @@ export function PreviewPanel() {
   const stepForward = useRepeatPress(() => useEditor.getState().setPlayhead(useEditor.getState().playhead + 1));
   const duration = projectDuration(project);
   const { setPlayhead, togglePlay } = useEditor.getState();
-  const isMac = isMacPlatform();
-  const key = (action: 'playback.toggle' | 'playhead.prevFrame' | 'playhead.nextFrame' | 'playhead.start') =>
-    formatChord(defaultKeymap.bindings[action][0], isMac);
+  const key = useShortcutLabel();
 
   return (
     <section className={styles.area} aria-label="Preview">

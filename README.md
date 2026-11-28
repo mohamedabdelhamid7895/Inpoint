@@ -23,12 +23,15 @@ An open-source video editor that runs entirely in the browser. The timeline, ren
 - Trim handles on both clip edges, with snapping, limited to the source media's length
 - Split at playhead (selected clips, or every clip under the playhead), delete and ripple delete
 - Keyboard editing: nudge clips by a frame or a second, move them between tracks, trim to the playhead
+- Rebindable shortcuts (press ? or the keyboard button): switch to the Premiere Pro or Final Cut Pro keymap in one step, or change any action by pressing new keys, with conflict warnings; shortcuts work with any keyboard layout, Arabic included
 - Timeline zoom, ruler scrubbing and frame-accurate playhead navigation
 - Keyboard shortcuts through a keymap system that is ready for Premiere Pro and Final Cut Pro keymaps
 - Edit history panel in the inspector
 - Dark and light themes from the [Inpoint design system](design/tokens.json)
 
 ## Keyboard shortcuts
+
+These are the Inpoint defaults. Press **?** in the editor to see them all, switch to Premiere Pro or Final Cut Pro shortcuts, or change any of them.
 
 | Action | Shortcut |
 | --- | --- |
@@ -43,6 +46,7 @@ An open-source video editor that runs entirely in the browser. The timeline, ren
 | Move clip to track above / below | ⌥↑ / ⌥↓ |
 | Trim clip start / end to playhead | Q / W |
 | Import media | ⌘I |
+| Show and change shortcuts | ? |
 | Select all / Clear selection | ⌘A / Esc |
 | Previous / next frame | ← / → |
 | Back / forward 1 second | ⇧← / ⇧→ |
@@ -67,7 +71,7 @@ UI panels ──commands──▶ Command bus (undo/redo history) ──apply─
 - **Engine** (`src/engine`): `activeLayers` finds what's on screen at a frame; `MediaPool` keeps one media element per clip and seeks or drift-corrects it against the playhead; `Renderer` draws the layers as textured quads in WebGL2, with one fragment shader for the colour grade and the transition (opacity, brightness, wipe edge), and a vertex offset and scale for slides and zooms. Export (phase 5) will call the same code.
 - **Persistence** (`src/persistence`): debounced autosave of the project JSON and the imported files to IndexedDB, restored on load.
 - **Store** (`src/store`): a small Zustand store; the UI only changes the project through `dispatch`.
-- **Shortcuts** (`src/shortcuts`): action ids mapped to key chords, with conflict detection for the rebinding UI.
+- **Shortcuts** (`src/shortcuts`): action ids mapped to key chords; Inpoint, Premiere Pro and Final Cut Pro keymaps; rebinding that never leaves conflicts; keys read by physical position so any keyboard layout works.
 - **Design tokens** (`design/tokens.json` → `src/styles/tokens.css` via `npm run tokens`).
 
 ## Roadmap
@@ -76,7 +80,7 @@ UI panels ──commands──▶ Command bus (undo/redo history) ──apply─
 2. ✅ Timeline: import, trim handles, moving clips between tracks, ripple delete, keyboard editing
 3. ✅ Preview engine: WebGL2 renderer, playback clock, audio sync, text layer, autosave
 4. ✅ Transitions, colour grading and presets
-5. Rebindable shortcuts with Premiere Pro and Final Cut Pro keymaps, WebCodecs export, AI voiceover (Kokoro in the browser, ElevenLabs with your own key)
+5. Rebindable shortcuts with Premiere Pro and Final Cut Pro keymaps (✅), WebCodecs export, AI voiceover (Kokoro in the browser, ElevenLabs with your own key)
 6. Performance and accessibility pass, demo video, launch
 
 Browser support: Chrome and Edge first, Safari 26+ supported. Export (phase 5) needs WebCodecs.

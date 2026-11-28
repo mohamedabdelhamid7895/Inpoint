@@ -16,8 +16,9 @@ import {
 } from './features/timeline/editActions';
 import { Timeline } from './features/timeline/Timeline';
 import { ZOOM_STEP } from './features/timeline/zoom';
+import { ShortcutsDialog } from './features/shortcuts/ShortcutsDialog';
 import { TopBar } from './features/topbar/TopBar';
-import { defaultKeymap, formatChord, isMacPlatform, type ActionId } from './shortcuts/keymap';
+import { useShortcutLabel } from './shortcuts/keymapStore';
 import { useShortcuts } from './shortcuts/useShortcuts';
 import { useEditor } from './store/editorStore';
 import styles from './App.module.css';
@@ -38,6 +39,7 @@ const zoomBy = (factor: number) => editor().setZoom(editor().pxPerSecond * facto
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>(readTheme);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -48,8 +50,7 @@ export default function App() {
     }
   }, [theme]);
 
-  const isMac = isMacPlatform();
-  const shortcutFor = (action: ActionId) => formatChord(defaultKeymap.bindings[action][0], isMac);
+  const shortcutFor = useShortcutLabel();
 
   useShortcuts({
     'edit.undo': () => editor().undo(),
@@ -73,6 +74,7 @@ export default function App() {
     'clip.trimEnd': () => trimSelectionToPlayhead('end'),
     'media.import': requestImport,
     'playback.toggle': () => editor().togglePlay(),
+    'help.shortcuts': () => setShortcutsOpen(true),
     'playhead.prevFrame': () => nudgePlayhead(-1),
     'playhead.nextFrame': () => nudgePlayhead(1),
     'playhead.back1s': () => nudgePlayhead(-editor().project.fps),
@@ -83,10 +85,15 @@ export default function App() {
 
   return (
     <div className={styles.app}>
-      <TopBar theme={theme} onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} />
+      <TopBar
+        theme={theme}
+        onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+      />
       <MediaLibrary importShortcut={shortcutFor('media.import')} />
       <PreviewPanel />
       <Inspector />
+      <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <Timeline onSplit={splitAtPlayhead} onDelete={deleteSelection} onAddText={addTextAtPlayhead} onAddTransition={addTransitionAtCut} shortcutFor={shortcutFor} />
     </div>
   );
