@@ -1,5 +1,5 @@
 import { sortClipIds } from '../model/timeline';
-import type { Clip, ColorGrade, Id, Project, TextStyle, Transition } from '../model/types';
+import type { Clip, ColorGrade, Id, Project, TextStyle, Track, Transition } from '../model/types';
 
 /**
  * Every change to a project is a Command: plain, serializable data that knows how to
@@ -40,6 +40,7 @@ export type Command =
       /** Edits with the same key merge (one slider drag = one undo step). */
       mergeKey?: string;
     }
+  | { type: 'track/add'; label: string; track: Track; index: number }
   | { type: 'batch'; label: string; commands: Command[] };
 
 /** Clip properties set by the colour and transition controls; null removes one. */
@@ -118,6 +119,11 @@ export function applyCommand(project: Project, command: Command): Project {
       return withText(project, command.clipId, command.after);
     case 'clip/props':
       return withProps(project, command.clipId, command.after);
+    case 'track/add': {
+      const tracks = [...project.tracks];
+      tracks.splice(command.index, 0, { ...command.track, clipIds: [] });
+      return { ...project, tracks };
+    }
     case 'batch':
       return command.commands.reduce(applyCommand, project);
   }
@@ -135,6 +141,8 @@ export function revertCommand(project: Project, command: Command): Project {
       return withText(project, command.clipId, command.before);
     case 'clip/props':
       return withProps(project, command.clipId, command.before);
+    case 'track/add':
+      return { ...project, tracks: project.tracks.filter((t) => t.id !== command.track.id) };
     case 'batch':
       return [...command.commands].reverse().reduce(revertCommand, project);
   }

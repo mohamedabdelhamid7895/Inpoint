@@ -3,7 +3,7 @@ import { emptyHistory } from '../../commands/history';
 import { clipEnd } from '../../model/types';
 import { createDemoProject } from '../../store/demoProject';
 import { useEditor } from '../../store/editorStore';
-import { placeAsset } from '../library/libraryActions';
+import { newTrackCommand, placeAsset, placeAssetAtPlayhead } from '../library/libraryActions';
 import { addTextAtPlayhead, addTransitionAtCut, moveSelectionToTrack, nudgeSelection, rippleDeleteSelection, splitAtPlayhead, trimSelectionToPlayhead } from './editActions';
 
 const state = () => useEditor.getState();
@@ -104,5 +104,34 @@ describe('addTransitionAtCut', () => {
   it('does nothing when there is no cut nearby', () => {
     state().setPlayhead(10 * 30);
     expect(addTransitionAtCut()).toBe(false);
+  });
+});
+
+describe('placeAssetAtPlayhead', () => {
+  it('uses the first track of the kind that is free at the playhead', () => {
+    state().setPlayhead(2 * 30);
+    useEditor.setState({ project: { ...state().project, tracks: [...state().project.tracks, { id: 'A2', kind: 'audio', name: 'A2', clipIds: [] }] } });
+    expect(placeAssetAtPlayhead('music')).toBe(true);
+    expect(clip(state().selection[0])).toMatchObject({ trackId: 'A2', start: 2 * 30 });
+  });
+});
+
+describe('placeAssetAtPlayhead with every track busy', () => {
+  it('adds a new audio track for the clip, and one undo removes both', () => {
+    state().setPlayhead(2 * 30);
+    expect(placeAssetAtPlayhead('music')).toBe(true);
+    const placed = clip(state().selection[0]);
+    expect(placed).toMatchObject({ trackId: 'A2', start: 2 * 30 });
+    expect(state().project.tracks.map((t) => t.id)).toEqual(['T1', 'V2', 'V1', 'A1', 'A2']);
+    expect(state().history.past).toHaveLength(1);
+    state().undo();
+    expect(state().project.tracks.map((t) => t.id)).toEqual(['T1', 'V2', 'V1', 'A1']);
+  });
+
+  it('names new tracks without clashing', () => {
+    const project = state().project;
+    const withA3 = { ...project, tracks: [...project.tracks, { id: 'A2', kind: 'audio' as const, name: 'A2', clipIds: [] }] };
+    expect(newTrackCommand(withA3, 'audio').track.id).toBe('A3');
+    expect(newTrackCommand(project, 'video')).toMatchObject({ track: { id: 'V3' }, index: 3 });
   });
 });

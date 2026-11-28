@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { emptyHistory } from './commands/history';
 import { createDemoProject } from './store/demoProject';
@@ -210,5 +210,32 @@ describe('App: export', () => {
     await user.selectOptions(within(dialog).getByRole('combobox', { name: 'Size' }), '720p');
     await user.click(within(dialog).getByRole('button', { name: 'Export MP4' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('can’t encode H.264');
+  });
+});
+
+describe('App: AI voiceover', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('generates a voiceover with ElevenLabs and adds it at the playhead', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('mp3', { status: 200 })));
+    const importMedia = await import('./media/importMedia');
+    const spy = vi.spyOn(importMedia, 'importFiles').mockResolvedValue({
+      assets: [{ id: 'vo', name: 'Voiceover – Welcome.mp3', kind: 'audio', durationFrames: 90 }],
+      errors: [],
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    useEditor.getState().setPlayhead(30);
+    await user.click(screen.getByRole('button', { name: 'AI voiceover' }));
+    const dialog = screen.getByRole('dialog', { name: 'AI voiceover' });
+    await user.type(within(dialog).getByRole('textbox', { name: 'Script' }), 'Welcome');
+    await user.click(within(dialog).getByRole('button', { name: 'ElevenLabs (your key)' }));
+    await user.type(within(dialog).getByLabelText('ElevenLabs API key'), 'my-key');
+    await user.click(within(dialog).getByRole('button', { name: 'Generate voiceover' }));
+    await user.click(await within(dialog).findByRole('button', { name: 'Add to timeline' }));
+
+    const added = Object.values(useEditor.getState().project.clips).find((c) => c.assetId === 'vo');
+    expect(added).toMatchObject({ kind: 'audio', start: 30, trackId: 'A2' });
+    spy.mockRestore();
   });
 });

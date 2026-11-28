@@ -17,6 +17,7 @@ import {
 import { Timeline } from './features/timeline/Timeline';
 import { ZOOM_STEP } from './features/timeline/zoom';
 import { ExportDialog } from './features/export/ExportDialog';
+import { VoiceoverDialog } from './features/voiceover/VoiceoverDialog';
 import { ShortcutsDialog } from './features/shortcuts/ShortcutsDialog';
 import { TopBar } from './features/topbar/TopBar';
 import { useShortcutLabel } from './shortcuts/keymapStore';
@@ -42,6 +43,7 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(readTheme);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
+  const [voiceoverOpen, setVoiceoverOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -93,11 +95,12 @@ export default function App() {
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onExport={() => setExportOpen(true)}
       />
-      <MediaLibrary importShortcut={shortcutFor('media.import')} />
+      <MediaLibrary importShortcut={shortcutFor('media.import')} onVoiceover={() => setVoiceoverOpen(true)} />
       <PreviewPanel />
       <Inspector />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
+      <VoiceoverDialog open={voiceoverOpen} onClose={() => setVoiceoverOpen(false)} />
       <Timeline onSplit={splitAtPlayhead} onDelete={deleteSelection} onAddText={addTextAtPlayhead} onAddTransition={addTransitionAtCut} shortcutFor={shortcutFor} />
     </div>
   );

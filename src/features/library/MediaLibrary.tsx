@@ -11,7 +11,7 @@ import styles from './MediaLibrary.module.css';
 
 const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
 
-export function MediaLibrary({ importShortcut }: { importShortcut?: string }) {
+export function MediaLibrary({ importShortcut, onVoiceover }: { importShortcut?: string; onVoiceover: () => void }) {
   const assets = useEditor((s) => s.project.assets);
   const fps = useEditor((s) => s.project.fps);
   const addAssets = useEditor((s) => s.addAssets);
@@ -47,14 +47,17 @@ export function MediaLibrary({ importShortcut }: { importShortcut?: string }) {
       title="Media"
       className={styles.area}
       actions={
-        <Button
-          variant="ghost"
-          icon="import"
-          aria-label="Import media"
-          shortcut={importShortcut}
-          disabled={busy}
-          onClick={requestImport}
-        />
+        <>
+          <Button variant="ghost" icon="mic" aria-label="AI voiceover" onClick={onVoiceover} />
+          <Button
+            variant="ghost"
+            icon="import"
+            aria-label="Import media"
+            shortcut={importShortcut}
+            disabled={busy}
+            onClick={requestImport}
+          />
+        </>
       }
     >
       <div
