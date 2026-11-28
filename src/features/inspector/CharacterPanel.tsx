@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { setCharacter } from '../../commands/clipCommands';
 import { drawCharacter } from '../../engine/characterArt';
+import { onPhotoReady } from '../../engine/photoCache';
+import { usePhotoDialog } from '../photo/photoDialogStore';
 import { ACTIONS, CHARACTER_DESIGNS, EXPRESSIONS, moves, OFF_SCREEN, SKIN_TONES, withDesign } from '../../model/characters';
 import type { CharacterAction, CharacterStyle, Clip, Id } from '../../model/types';
 import { useEditor } from '../../store/editorStore';
@@ -10,10 +12,15 @@ import styles from './Inspector.module.css';
 export function CharacterThumb({ style }: { style: CharacterStyle }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    const ctx = ref.current?.getContext('2d');
-    if (!ctx) return;
-    ctx.clearRect(0, 0, 96, 96);
-    drawCharacter(ctx, { ...style, flip: false, framing: 'bust' }, { mouth: 0, blink: false, bob: 0 }, 48, 50, 84);
+    const draw = () => {
+      const ctx = ref.current?.getContext('2d');
+      if (!ctx) return;
+      ctx.clearRect(0, 0, 96, 96);
+      drawCharacter(ctx, { ...style, flip: false, framing: 'bust' }, { mouth: 0, blink: false, bob: 0 }, 48, 50, 84);
+    };
+    draw();
+    // Photo characters draw once their picture has loaded.
+    return onPhotoReady(draw);
   }, [style]);
   return <canvas ref={ref} width={96} height={96} className={styles.thumb} aria-hidden="true" />;
 }
@@ -118,6 +125,13 @@ export function CharacterPanel({ clip }: { clip: Clip }) {
 
       {tab === 'look' && (
         <div className={styles.panel} role="tabpanel" id="character-panel-look" aria-labelledby="character-tab-look">
+          {style.design === 'photo' && (
+            <div className={styles.saveRow}>
+              <button type="button" className={`${styles.chip} type-caption`} onClick={() => usePhotoDialog.getState().show(clip.id)}>
+                Change the face or picture
+              </button>
+            </div>
+          )}
           {(['people', 'fruit'] as const).map((group) => (
             <fieldset key={group} className={styles.field}>
               <legend className="type-label">{group === 'people' ? 'People' : 'Fruit'}</legend>

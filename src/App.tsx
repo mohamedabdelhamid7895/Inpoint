@@ -4,6 +4,7 @@ import { Inspector } from './features/inspector/Inspector';
 import { requestImport } from './features/library/libraryActions';
 import { LibraryPanel } from './features/library/LibraryPanel';
 import { ToolRail } from './features/rail/ToolRail';
+import { PhotoCharacterDialog } from './features/photo/PhotoCharacterDialog';
 import type { ToolId } from './features/rail/tools';
 import { PreviewPanel } from './features/preview/PreviewPanel';
 import {
@@ -158,6 +159,7 @@ export default function App() {
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
       <VoiceoverDialog open={voiceoverOpen} onClose={() => setVoiceoverOpen(false)} />
       <AiVideoDialog open={aiVideoOpen} onClose={() => setAiVideoOpen(false)} />
+      <PhotoCharacterDialog />
     </div>
   );
 }

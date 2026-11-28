@@ -3,6 +3,7 @@ import { MediaPool } from '../../engine/mediaPool';
 import { setCaptions } from '../../commands/clipCommands';
 import { captionSettings } from '../../engine/captions';
 import { onEnvelopeReady } from '../../engine/lipSync';
+import { onPhotoReady } from '../../engine/photoCache';
 import { setClockProvider } from '../../engine/playbackClock';
 import { Renderer } from '../../engine/renderer';
 import { containScale } from '../../engine/scene';
@@ -93,9 +94,11 @@ export function PreviewPanel() {
     });
     // Redraw when a voice's loudness finishes loading, so characters start talking.
     const stopEnvelopes = onEnvelopeReady(draw);
+    const stopPhotos = onPhotoReady(draw);
     draw();
     return () => {
       stopEnvelopes();
+      stopPhotos();
       unsubscribe();
       setClockProvider(null);
       cancelAnimationFrame(scheduled);

@@ -1,4 +1,5 @@
 import type { CharacterDesign, CharacterStyle, Expression } from '../model/types';
+import { photoNow } from './photoCache';
 
 /**
  * Draws Inpoint's characters with Canvas 2D paths: original cartoon fruit and people.
@@ -53,6 +54,10 @@ export function shade(hex: string, amount: number): string {
 const INK = '#231a1c';
 
 interface FaceLayout {
+  /** Photo characters: horizontal centre of the eyes and of the mouth, and no cartoon eyes. */
+  eyeX?: number;
+  mouthX?: number;
+  noEyes?: boolean;
   eyeY: number;
   eyeDX: number;
   eyeRX: number;
@@ -548,8 +553,57 @@ function person(ctx: Ctx, design: CharacterDesign, s: CharacterStyle): FaceLayou
 
 export const isPerson = (design: CharacterDesign) => ['sam', 'layla', 'omar', 'mona', 'zane', 'yara'].includes(design);
 
+/**
+ * A photo character's picture, fitted in the unit box (1 tall, centred), and where its face
+ * features go. Returns null while the picture loads.
+ */
+function photo(ctx: Ctx, style: CharacterStyle): FaceLayout | null {
+  const face = style.photo;
+  const picture = face ? photoNow(face.assetId) : null;
+  if (!face || !picture) return null;
+  const ratio = picture.width / picture.height;
+  // Fit in a 1 × 1 box: tall pictures are 1 high, wide ones 1 wide.
+  const w = ratio >= 1 ? 1 : ratio;
+  const h = ratio >= 1 ? 1 / ratio : 1;
+  const left = -w / 2;
+  const top = 0.5 - h;
+  ctx.drawImage(picture, left, top, w, h);
+  const feature = face.feature * w;
+  return {
+    eyeY: top + face.eyes.y * h,
+    eyeDX: feature * 1.15,
+    eyeRX: feature * 0.8,
+    eyeRY: feature,
+    mouthY: top + face.mouth.y * h,
+    mouthW: feature * 2.2,
+    brow: '#231a1c',
+    blush: false,
+    // Offsets so features sit where the user put them, not on the centre line.
+    eyeX: left + face.eyes.x * w,
+    mouthX: left + face.mouth.x * w,
+    noEyes: !face.cartoonEyes,
+  };
+}
+
 /** Draws the head (or the whole fruit) and its face in the unit box. */
 function upper(ctx: Ctx, style: CharacterStyle, pose: Pose) {
+  if (style.design === 'photo') {
+    const layout = photo(ctx, style);
+    if (!layout) return;
+    if (!layout.noEyes) {
+      ctx.save();
+      ctx.translate(layout.eyeX ?? 0, 0);
+      eyes(ctx, layout, style.expression, pose.blink);
+      ctx.restore();
+    }
+    // On a real face (no cartoon eyes), the drawn mouth shows only while talking.
+    if (layout.noEyes && pose.mouth < 0.06) return;
+    ctx.save();
+    ctx.translate(layout.mouthX ?? 0, 0);
+    mouth(ctx, layout, style.expression, pose.mouth);
+    ctx.restore();
+    return;
+  }
   const face = isPerson(style.design) ? person(ctx, style.design, style) : fruit(ctx, style.design, style);
   eyes(ctx, face, style.expression, pose.blink);
   mouth(ctx, face, style.expression, pose.mouth);
@@ -648,7 +702,7 @@ function fullPerson(ctx: Ctx, style: CharacterStyle, pose: Pose) {
   limb(ctx, 0.18, -0.01, 0.22, pose.armR ?? REST_ARM_R, 0.06, style.outfit, hand);
 }
 
-const FRUIT_SHOULDERS: Partial<Record<CharacterDesign, number>> = { banana: 0.11, avocado: 0.17, strawberry: 0.22 };
+const FRUIT_SHOULDERS: Partial<Record<CharacterDesign, number>> = { banana: 0.11, avocado: 0.17, strawberry: 0.22, photo: 0.2 };
 
 /** A whole fruit: thin legs and arms with gloves and shoes, cartoon style. */
 function fullFruit(ctx: Ctx, style: CharacterStyle, pose: Pose) {

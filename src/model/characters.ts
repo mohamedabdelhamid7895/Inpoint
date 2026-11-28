@@ -1,4 +1,4 @@
-import { clipDuration, type CharacterAction, type CharacterDesign, type CharacterStyle, type Clip, type Expression } from './types';
+import { clipDuration, type CharacterAction, type CharacterDesign, type CharacterStyle, type Clip, type Expression, type Id, type PhotoFace } from './types';
 
 export interface DesignInfo {
   id: CharacterDesign;
@@ -25,7 +25,15 @@ export const CHARACTER_DESIGNS: DesignInfo[] = [
   { id: 'yara', name: 'Yara', group: 'people', color: '#e8b896', accent: '#5a3420', outfit: '#e85d9a' },
 ];
 
-export const designInfo = (id: CharacterDesign): DesignInfo => CHARACTER_DESIGNS.find((d) => d.id === id) ?? CHARACTER_DESIGNS[0];
+const PHOTO_INFO: DesignInfo = { id: 'photo', name: 'Photo character', group: 'people', color: '#e0a080', accent: '#3b2616', outfit: '#3d7bd9' };
+
+export const designInfo = (id: CharacterDesign): DesignInfo =>
+  id === 'photo' ? PHOTO_INFO : (CHARACTER_DESIGNS.find((d) => d.id === id) ?? CHARACTER_DESIGNS[0]);
+
+/** The style for a character made from a picture. */
+export function photoCharacterStyle(photo: PhotoFace, framing: 'bust' | 'full', voice: Id | 'auto' = 'auto'): CharacterStyle {
+  return { ...defaultCharacterStyle('sam', voice), design: 'photo', photo, framing, size: framing === 'full' ? 0.6 : 0.5 };
+}
 
 /** Skin tones offered for people. */
 export const SKIN_TONES = ['#f1c8a5', '#e3b48f', '#d9a27c', '#c98d63', '#b5774f', '#8d5a3b', '#7a4a2e', '#5a3622'];

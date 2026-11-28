@@ -1,5 +1,5 @@
 import { sortClipIds } from '../model/timeline';
-import type { CaptionSettings, CharacterStyle, Clip, ColorGrade, Id, Project, SceneStyle, TextStyle, Track, Transcript, Transition } from '../model/types';
+import type { CaptionSettings, CustomCharacter, CharacterStyle, Clip, ColorGrade, Id, Project, SceneStyle, TextStyle, Track, Transcript, Transition } from '../model/types';
 
 /**
  * Every change to a project is a Command: plain, serializable data that knows how to
@@ -42,6 +42,7 @@ export type Command =
     }
   | { type: 'track/add'; label: string; track: Track; index: number }
   | { type: 'project/format'; label: string; before: FrameSize; after: FrameSize }
+  | { type: 'project/characters'; label: string; before: CustomCharacter[]; after: CustomCharacter[] }
   | { type: 'project/captions'; label: string; before: CaptionSettings | undefined; after: CaptionSettings; mergeKey?: string }
   | { type: 'batch'; label: string; commands: Command[] };
 
@@ -153,6 +154,8 @@ export function applyCommand(project: Project, command: Command): Project {
       return { ...project, ...command.after };
     case 'project/captions':
       return { ...project, captions: command.after };
+    case 'project/characters':
+      return { ...project, customCharacters: command.after };
     case 'batch':
       return command.commands.reduce(applyCommand, project);
   }
@@ -174,6 +177,8 @@ export function revertCommand(project: Project, command: Command): Project {
       return { ...project, tracks: project.tracks.filter((t) => t.id !== command.track.id) };
     case 'project/format':
       return { ...project, ...command.before };
+    case 'project/characters':
+      return { ...project, customCharacters: command.before };
     case 'project/captions': {
       const next = { ...project };
       if (command.before) next.captions = command.before;

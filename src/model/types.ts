@@ -117,9 +117,33 @@ export type CharacterDesign =
   | 'omar'
   | 'mona'
   | 'zane'
-  | 'yara';
+  | 'yara'
+  /** Made from the user's own picture (see CharacterStyle.photo). */
+  | 'photo';
 
 export type Expression = 'happy' | 'neutral' | 'surprised' | 'sad' | 'angry';
+
+/** A character made from the user's picture: which picture, and where its eyes and mouth go. */
+export interface PhotoFace {
+  /** The picture (usually a cut-out with a transparent background). */
+  assetId: Id;
+  /** The point between the eyes and the mouth's centre, as fractions of the picture. */
+  eyes: { x: number; y: number };
+  mouth: { x: number; y: number };
+  /** Size of the drawn features, as a fraction of the picture's width. */
+  feature: number;
+  /** Draw cartoon eyes (fruit, objects) or keep the photo's own eyes (people). */
+  cartoonEyes: boolean;
+}
+
+/** A photo character saved in the project, to add again from the People panel. */
+export interface CustomCharacter {
+  id: Id;
+  name: string;
+  photo: PhotoFace;
+  /** Arms and legs, or just the picture. */
+  framing: 'bust' | 'full';
+}
 
 /** What a full-body character does during its clip. */
 export type CharacterAction = 'idle' | 'walk' | 'wave' | 'point' | 'jump' | 'dance' | 'cheer';
@@ -147,6 +171,8 @@ export interface CharacterStyle {
   framing?: 'bust' | 'full';
   /** What a full-body character does. Missing means idle. */
   action?: CharacterAction;
+  /** For characters made from a photo: the picture and where its face is. */
+  photo?: PhotoFace;
   /** Where it ends up by the end of the clip (walks there); missing means it stays at x, y. */
   toX?: number;
   toY?: number;
@@ -267,6 +293,8 @@ export interface Project {
   assets: Record<Id, MediaAsset>;
   /** How captions look and whether they show. Missing means the defaults (shown). */
   captions?: CaptionSettings;
+  /** Characters the user made from their own pictures. */
+  customCharacters?: CustomCharacter[];
 }
 
 export const clipDuration = (clip: Pick<Clip, 'inPoint' | 'outPoint'>): number => clip.outPoint - clip.inPoint;

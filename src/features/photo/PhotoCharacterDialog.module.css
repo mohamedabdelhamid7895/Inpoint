@@ -1,0 +1,162 @@
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-5);
+}
+
+@media (max-width: 700px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  min-height: 300px;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  /* A checkerboard shows what became see-through. */
+  background:
+    repeating-conic-gradient(var(--surface-3) 0% 25%, var(--surface-2) 0% 50%) 50% / 20px 20px;
+}
+
+.pictureWrap {
+  position: relative;
+  max-width: 100%;
+}
+
+.picture {
+  display: block;
+  max-width: 100%;
+  max-height: 340px;
+}
+
+.marker {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border: 2px solid #ffffff;
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--on-brand);
+  font: 600 12px/16px var(--font-sans);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.4);
+  cursor: grab;
+  touch-action: none;
+}
+
+.marker[data-kind='mouth'] {
+  background: #1d1c1a;
+  color: #ffffff;
+}
+
+.featureRing {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px dashed rgb(255 255 255 / 0.85);
+  border-radius: 999px;
+  pointer-events: none;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field > span:first-child {
+  color: var(--text-muted);
+}
+
+.value {
+  float: right;
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+.input {
+  height: var(--control-height);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.range {
+  width: 100%;
+  accent-color: var(--brand);
+}
+
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.switchRow > span {
+  display: grid;
+}
+
+.hint,
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+}
+
+.switch {
+  appearance: none;
+  position: relative;
+  width: 40px;
+  height: 24px;
+  margin: 0;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--surface-3);
+  border: 1px solid var(--border-strong);
+  cursor: pointer;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+}
+
+.switch:checked {
+  background: var(--brand);
+  border-color: var(--brand);
+}
+
+.switch:checked::after {
+  left: 18px;
+}

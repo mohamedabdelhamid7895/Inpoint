@@ -17,6 +17,7 @@ import {
 import { buildDrawItems, type MediaFrame } from '../engine/drawItems';
 import { Renderer } from '../engine/renderer';
 import { captionAssets, loadEnvelope, voiceAssets } from '../engine/lipSync';
+import { loadPhoto, photoAssets } from '../engine/photoCache';
 import { activeEnd, sourceTimeAt } from '../engine/scene';
 import { mediaFile } from '../media/mediaRegistry';
 import { clipDuration, projectDuration, type Clip, type Id, type Project } from '../model/types';
@@ -178,6 +179,8 @@ export async function exportProject(project: Project, options: ExportOptions): P
   // Captions without AI timings are timed to the voice's loudness: load those too.
   const loudness = new Set([...voiceAssets(project), ...captionAssets(project)]);
   await Promise.all([...loudness].map((id) => loadEnvelope(id, project.fps)));
+  // Photo characters' pictures.
+  await Promise.all(photoAssets(project).map((id) => loadPhoto(id)));
 
   const frames = new Map<Id, ClipFrames | null>();
   const images = new Map<Id, ImageBitmap | null>();

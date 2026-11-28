@@ -1,7 +1,9 @@
+import type { CustomCharacter } from '../../model/types';
 import { useState } from 'react';
 import { CharacterThumb } from '../inspector/CharacterPanel';
 import { SceneThumb } from '../inspector/ScenePanel';
-import { CHARACTER_DESIGNS, defaultCharacterStyle } from '../../model/characters';
+import { CHARACTER_DESIGNS, defaultCharacterStyle, photoCharacterStyle } from '../../model/characters';
+import { usePhotoDialog } from '../photo/photoDialogStore';
 import { SCENES } from '../../model/scenes';
 import { useEditor } from '../../store/editorStore';
 import { Button } from '../../ui/Button';
@@ -84,9 +86,13 @@ export function LibraryPanel({ tool, importShortcut, onVoiceover, onAiVideo, onA
   }
 }
 
+const NO_CUSTOM: CustomCharacter[] = [];
+
 function PeopleLibrary({ onAdded }: { onAdded?: () => void }) {
   const [group, setGroup] = useState<'people' | 'fruit'>('people');
   const designs = CHARACTER_DESIGNS.filter((d) => d.group === group);
+  const custom = useEditor((s) => s.project.customCharacters) ?? NO_CUSTOM;
+  const showPhotoDialog = usePhotoDialog((s) => s.show);
   return (
     <Panel title="People" meta={`${CHARACTER_DESIGNS.length} characters`} className={styles.area}>
       <div className={styles.stack}>
@@ -117,6 +123,42 @@ function PeopleLibrary({ onAdded }: { onAdded?: () => void }) {
           ))}
         </ul>
         <p className={`type-caption ${styles.muted}`}>A character talks with the voice under the playhead.</p>
+
+        <h3 className={`type-serif-heading ${styles.subhead}`}>Your characters</h3>
+        <ul className={styles.grid} aria-label="Your characters">
+          {custom.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                className={styles.card}
+                aria-label={`Add ${c.name} at the playhead`}
+                onClick={() => {
+                  onAdded?.();
+                  addCharacterAtPlayhead('photo', photoCharacterStyle(c.photo, c.framing), c.name);
+                }}
+              >
+                <CharacterThumb style={photoCharacterStyle(c.photo, 'bust')} />
+                <span className="type-caption">{c.name}</span>
+              </button>
+            </li>
+          ))}
+          <li>
+            <button
+              type="button"
+              className={`${styles.card} ${styles.newCard}`}
+              onClick={() => {
+                onAdded?.();
+                showPhotoDialog();
+              }}
+            >
+              <span className={styles.plus} aria-hidden="true">
+                +
+              </span>
+              <span className="type-caption">From a photo</span>
+            </button>
+          </li>
+        </ul>
+        <p className={`type-caption ${styles.muted}`}>Turn a picture of a person or a fruit into a character that talks, blinks and moves.</p>
       </div>
     </Panel>
   );

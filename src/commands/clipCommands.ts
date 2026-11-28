@@ -22,6 +22,7 @@ import {
   type TextStyle,
   type SceneDesign,
   type Transcript,
+  type CustomCharacter,
   type CaptionSettings,
   DEFAULT_CAPTIONS,
 } from '../model/types';
@@ -312,12 +313,13 @@ export function characterClip(
   length: number,
   id: Id,
   style: CharacterStyle,
+  name?: string,
 ): Clip {
   return {
     id,
     trackId,
     kind: 'character',
-    name: designInfo(style.design).name,
+    name: name ?? designInfo(style.design).name,
     assetId: null,
     start,
     inPoint: 0,
@@ -343,7 +345,8 @@ export function setCharacter(project: Project, clipId: Id, patch: Partial<Charac
   next.sensitivity = clamp01(next.sensitivity, 0.5, 2);
   if (JSON.stringify(next) === JSON.stringify(clip.character)) return null;
   const name = designInfo(next.design).name;
-  const renamed = name !== clip.name;
+  // Only a new design renames the clip, so a name the user gave it stays.
+  const renamed = patch.design !== undefined && patch.design !== clip.character.design && name !== clip.name;
   return {
     type: 'clip/props',
     label: patch.design ? `Change character to ${name}` : 'Adjust character',
@@ -409,4 +412,12 @@ export function setCaptions(project: Project, patch: Partial<CaptionSettings>): 
   if (JSON.stringify(before ?? DEFAULT_CAPTIONS) === JSON.stringify(after)) return null;
   const label = 'show' in patch ? (after.show ? 'Show captions' : 'Hide captions') : 'Caption style';
   return { type: 'project/captions', label, before, after };
+}
+
+/** Saves a photo character in the project (or updates one with the same id), to reuse it. */
+export function saveCustomCharacter(project: Project, character: CustomCharacter): Command {
+  const before = project.customCharacters ?? [];
+  const exists = before.some((c) => c.id === character.id);
+  const after = exists ? before.map((c) => (c.id === character.id ? character : c)) : [...before, character];
+  return { type: 'project/characters', label: exists ? `Update ${character.name}` : `Save ${character.name}`, before, after };
 }

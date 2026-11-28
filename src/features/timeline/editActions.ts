@@ -4,7 +4,7 @@ import { newTrackCommand } from '../library/libraryActions';
 import { previousAdjacent } from '../../engine/scene';
 import { applyCommand, type Command } from '../../commands/commands';
 import { adjacentTrack, clipAt, firstFreeStart, overlapsOnTrack } from '../../model/timeline';
-import { clipEnd, type CharacterDesign, type Clip, type Id, type Project, type SceneDesign } from '../../model/types';
+import { clipEnd, type CharacterDesign, type CharacterStyle, type Clip, type Id, type Project, type SceneDesign } from '../../model/types';
 import { useEditor } from '../../store/editorStore';
 import { createId } from '../../utils/id';
 
@@ -162,7 +162,7 @@ export function voiceUnder(project: Project, frame: number): Clip | undefined {
  * lasts as long as that voice (or 5 seconds), on a text track that is free there; when all
  * are busy, a new track is added. Selected, so its look can be picked in the inspector.
  */
-export function addCharacterAtPlayhead(design: CharacterDesign = 'sam'): boolean {
+export function addCharacterAtPlayhead(design: CharacterDesign = 'sam', base?: CharacterStyle, name?: string): boolean {
   const { project, playhead, dispatch, select } = useEditor.getState();
   const voice = voiceUnder(project, playhead);
   // Match the voice's length only when it looks like speech, not a long music bed.
@@ -170,16 +170,16 @@ export function addCharacterAtPlayhead(design: CharacterDesign = 'sam'): boolean
   const speech = voice && (looksLikeVoice(project, voice) || voice.trackId !== firstAudio);
   const length = speech ? Math.max(project.fps, clipEnd(voice) - playhead) : CHARACTER_CLIP_SECONDS * project.fps;
   const id = createId('character');
-  const style = defaultCharacterStyle(design, voice?.id ?? 'auto');
+  const style = base ? { ...base, voice: voice?.id ?? 'auto' } : defaultCharacterStyle(design, voice?.id ?? 'auto');
   const free = project.tracks.find((t) => t.kind === 'text' && !overlapsOnTrack(project, t.id, playhead, playhead + length));
   let ok: boolean;
   if (free) {
-    const add = addClip(project, characterClip(free.id, playhead, length, id, style));
+    const add = addClip(project, characterClip(free.id, playhead, length, id, style, name));
     ok = Boolean(add) && dispatch(add!);
   } else {
     const addTrack = newTrackCommand(project, 'text');
     const withTrack = applyCommand(project, addTrack);
-    const add = addClip(withTrack, characterClip(addTrack.track.id, playhead, length, id, style));
+    const add = addClip(withTrack, characterClip(addTrack.track.id, playhead, length, id, style, name));
     ok = Boolean(add) && dispatch({ type: 'batch', label: 'Add character', commands: [addTrack, add!] });
   }
   if (ok) select([id]);
