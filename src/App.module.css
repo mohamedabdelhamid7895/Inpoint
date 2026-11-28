@@ -1,30 +1,37 @@
 .app {
   display: grid;
   grid-template-areas:
-    'top top top'
-    'library preview inspector'
-    'timeline timeline timeline';
-  grid-template-columns: 260px minmax(0, 1fr) 300px;
-  grid-template-rows: 48px minmax(0, 1fr) minmax(200px, 38vh);
+    'top top top top'
+    'rail library preview inspector'
+    'rail timeline timeline timeline';
+  grid-template-columns: var(--rail-width) 288px minmax(0, 1fr) 316px;
+  grid-template-rows: 60px minmax(0, 1fr) minmax(220px, 34vh);
+  gap: var(--space-gap);
   height: 100vh;
+  height: 100dvh;
+  padding: 0 var(--space-gap) var(--space-gap);
+  box-sizing: border-box;
   overflow: hidden;
+  background: var(--surface-0);
 }
 
-/* Narrow screens: one column that scrolls. Inpoint is built for desktop, but stays usable. */
-@media (max-width: 900px) {
+/* Narrower desktops: the library and inspector get a little less room. */
+@media (max-width: 1180px) {
+  .app {
+    grid-template-columns: var(--rail-width) 248px minmax(0, 1fr) 280px;
+  }
+}
+
+/* Tablets: the inspector moves under the library. */
+@media (max-width: 960px) and (min-width: 701px) {
   .app {
     grid-template-areas:
-      'top'
-      'preview'
-      'timeline'
-      'tabs'
-      'library'
-      'inspector';
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 48px 34vh auto auto auto auto;
-    height: auto;
-    min-height: 100vh;
-    overflow: visible;
+      'top top top'
+      'rail library preview'
+      'rail inspector preview'
+      'rail timeline timeline';
+    grid-template-columns: var(--rail-width) 260px minmax(0, 1fr);
+    grid-template-rows: 60px minmax(0, 1fr) minmax(0, 1fr) minmax(220px, 32vh);
   }
 }
 
@@ -32,42 +39,93 @@
   display: contents;
 }
 
-/* Wrappers that keep the panels in the grid; on phones only the chosen one shows. */
+/* Wrappers that keep the panels in the grid on desktop; on phones they are bottom sheets. */
 .slot {
   display: contents;
 }
 
-.panelTabs {
+.sheetBar,
+.backdrop {
   display: none;
 }
 
-@media (max-width: 900px) {
-  .slot[data-active='false'] {
+/* Phones: the video fills the top, the timeline sits under it, panels open as sheets. */
+@media (max-width: 700px) {
+  .app {
+    grid-template-areas:
+      'stage'
+      'timeline';
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0;
+    padding: 0;
+  }
+
+  .slot[data-sheet='closed'] {
     display: none;
   }
 
-  .panelTabs {
-    grid-area: tabs;
-    position: sticky;
-    top: 0;
-    z-index: 2;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+  .slot[data-sheet='open'] {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    max-height: 72dvh;
     background: var(--surface-1);
-    border-bottom: 1px solid var(--border);
+    border-top: 1px solid var(--border);
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    box-shadow: 0 -20px 40px rgb(0 0 0 / 0.35);
+    overflow: hidden;
   }
 
-  .panelTabs button {
-    height: 44px;
+  .slot[data-sheet='open'] > section {
+    flex: 1;
+    min-height: 0;
     border: 0;
-    border-bottom: 2px solid transparent;
-    background: none;
-    color: var(--text-muted);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .sheetBar {
+    position: relative;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    height: 44px;
+    padding: 0 var(--space-2);
+    flex: none;
+  }
+
+  .grabber {
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    width: 36px;
+    height: 4px;
+    margin-left: -18px;
+    border-radius: 2px;
+    background: var(--border-strong);
+  }
+
+  .done {
+    height: 36px;
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--text);
+    color: var(--surface-0);
+    font: 600 13px/16px var(--font-sans);
     cursor: pointer;
   }
 
-  .panelTabs button[aria-selected='true'] {
-    color: var(--text);
-    border-bottom-color: var(--brand);
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background: rgb(0 0 0 / 0.35);
   }
 }

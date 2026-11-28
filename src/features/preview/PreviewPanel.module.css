@@ -1,20 +1,35 @@
 .area {
   grid-area: preview;
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
-  background: var(--surface-0);
+  overflow: hidden;
+  background: var(--stage);
+  border-radius: var(--radius-lg);
+  isolation: isolate;
+}
+
+/* A blurred copy of the picture glowing behind the frame. */
+.glow {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: -1;
+  transform: translate(-50%, -50%);
+  filter: blur(70px) saturate(1.3);
+  opacity: var(--glow-opacity);
+  pointer-events: none;
 }
 
 .stage {
   position: relative;
   flex: 1;
   min-height: 0;
-  margin: var(--space-4);
+  margin: var(--space-6) var(--space-6) var(--space-3);
   display: grid;
   place-items: center;
-  overflow: hidden;
 }
 
 .canvas {
@@ -22,7 +37,8 @@
   max-width: 100%;
   max-height: 100%;
   background: #000;
-  border-radius: var(--radius-sm);
+  border-radius: 14px;
+  box-shadow: var(--shadow-frame);
 }
 
 .unsupported {
@@ -36,20 +52,38 @@
   color: var(--text-muted);
 }
 
+/* The transport: a glass pill floating under the picture. */
 .footer {
+  align-self: center;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  padding: var(--space-1) var(--space-2);
-  border-top: 1px solid var(--border);
-  background: var(--surface-1);
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: 4px 14px;
+  background: var(--glass);
+  backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
 }
 
 .transport {
   display: flex;
   align-items: center;
-  gap: var(--space-1);
+  gap: 2px;
+}
+
+.play {
+  width: 40px !important;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--surface-0);
+}
+
+.play:hover:not(:disabled) {
+  background: var(--text);
+  opacity: 0.9;
 }
 
 .muted {
@@ -71,4 +105,24 @@
 .media video {
   width: 2px;
   height: 2px;
+}
+
+/* Phones: the picture fills the top of the screen, under the floating header and tools. */
+@media (max-width: 700px) {
+  .area {
+    grid-area: stage;
+    border-radius: 0;
+  }
+
+  .stage {
+    margin: 72px var(--space-2) var(--space-2);
+  }
+
+  .canvas {
+    border-radius: 12px;
+  }
+
+  .footer {
+    margin-bottom: var(--space-3);
+  }
 }

@@ -8,7 +8,7 @@
   padding: 0 var(--space-3);
   border: 1px solid transparent;
   border-radius: var(--radius-md);
-  font: 500 12px/16px var(--font-sans);
+  font: 500 13px/16px var(--font-sans);
   color: var(--text);
   cursor: pointer;
   white-space: nowrap;
@@ -62,4 +62,23 @@
   .iconOnly {
     width: 40px;
   }
+}
+
+/* A rounded, outlined tool with a label: timeline tools. */
+.pill {
+  border-color: var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text);
+  padding: 0 var(--space-3) 0 10px;
+  gap: 6px;
+}
+
+.pill:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--border-strong);
+}
+
+.pill.iconOnly {
+  padding: 0;
 }

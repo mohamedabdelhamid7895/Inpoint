@@ -5,10 +5,17 @@ import { Panel } from '../../ui/Panel';
 import styles from './Inspector.module.css';
 import { CharacterPanel } from './CharacterPanel';
 import { ColorPanel } from './ColorPanel';
-import { ProjectPanel } from './ProjectPanel';
 import { ScenePanel } from './ScenePanel';
 import { TextEditor } from './TextEditor';
 import { TransitionPanel } from './TransitionPanel';
+
+const KIND_LABELS: Record<string, string> = {
+  video: 'Video',
+  audio: 'Audio',
+  text: 'Title',
+  character: 'Character',
+  scene: 'Background',
+};
 
 export function Inspector() {
   const project = useEditor((s) => s.project);
@@ -18,7 +25,11 @@ export function Inspector() {
   const tc = (frames: number) => framesToTimecode(frames, project.fps);
 
   return (
-    <Panel title="Inspector" className={styles.area}>
+    <Panel
+      title={clip ? clip.name : 'Inspector'}
+      meta={clip ? `${KIND_LABELS[clip.kind]} · ${tc(clip.start)}` : undefined}
+      className={styles.area}
+    >
       {clip?.kind === 'text' && (
         <div className={styles.section}>
           <TextEditor clip={clip} />
@@ -72,10 +83,7 @@ export function Inspector() {
         ) : selection.length > 1 ? (
           <p className={`type-body ${styles.muted}`}>{selection.length} clips selected</p>
         ) : (
-          <div className={styles.panel}>
-            <ProjectPanel />
-            <p className={`type-body ${styles.muted}`}>Select a clip to see its properties.</p>
-          </div>
+          <p className={`type-body ${styles.muted}`}>Select a clip on the timeline to change it here.</p>
         )}
       </div>
 

@@ -1,6 +1,5 @@
 .area {
   grid-area: library;
-  border-right: 1px solid var(--border);
 }
 
 .dropzone {

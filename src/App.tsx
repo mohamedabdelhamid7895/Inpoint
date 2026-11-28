@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { projectDuration } from './model/types';
 import { Inspector } from './features/inspector/Inspector';
 import { requestImport } from './features/library/libraryActions';
-import { MediaLibrary } from './features/library/MediaLibrary';
+import { LibraryPanel } from './features/library/LibraryPanel';
+import { ToolRail } from './features/rail/ToolRail';
+import type { ToolId } from './features/rail/tools';
 import { PreviewPanel } from './features/preview/PreviewPanel';
 import {
   addCharacterAtPlayhead,
@@ -48,15 +50,11 @@ export default function App() {
   const [exportOpen, setExportOpen] = useState(false);
   const [voiceoverOpen, setVoiceoverOpen] = useState(false);
   const [aiVideoOpen, setAiVideoOpen] = useState(false);
-  // Phones show the media library or the inspector under the timeline, one at a time.
-  const [mobilePanel, setMobilePanel] = useState<'media' | 'edit'>('media');
-  const hasSelection = useEditor((s) => s.selection.length > 0);
-  // Selecting a clip on a phone brings up its settings (adjusted while rendering, not in an effect).
-  const [hadSelection, setHadSelection] = useState(hasSelection);
-  if (hasSelection !== hadSelection) {
-    setHadSelection(hasSelection);
-    if (hasSelection) setMobilePanel('edit');
-  }
+  // The tool rail picks what the library panel shows.
+  const [tool, setTool] = useState<ToolId>('media');
+  // Phones show the library or the inspector as a bottom sheet over the editor.
+  const [sheet, setSheet] = useState<'none' | 'tool' | 'edit'>('none');
+  const closeSheet = () => setSheet('none');
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -112,33 +110,47 @@ export default function App() {
       />
       {/* The editing area; display: contents keeps the panels in the app's grid. */}
       <main className={styles.workspace}>
+        <ToolRail
+          tool={tool}
+          onSelect={(id) => {
+            setTool(id);
+            setSheet('tool');
+          }}
+        />
         <PreviewPanel />
-        <Timeline onSplit={splitAtPlayhead} onDelete={deleteSelection} onAddText={addTextAtPlayhead} onAddTransition={addTransitionAtCut} onAddCharacter={() => addCharacterAtPlayhead()} onAddScene={() => addSceneAtPlayhead()} shortcutFor={shortcutFor} />
-        <div className={styles.panelTabs} role="tablist" aria-label="Panels">
-          {(
-            [
-              ['media', 'Media'],
-              ['edit', 'Edit'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              id={`tab-${id}`}
-              aria-selected={mobilePanel === id}
-              aria-controls={`slot-${id}`}
-              className="type-body"
-              onClick={() => setMobilePanel(id)}
-            >
-              {label}
+        <Timeline
+          onSplit={splitAtPlayhead}
+          onDelete={deleteSelection}
+          onAddText={addTextAtPlayhead}
+          onAddTransition={addTransitionAtCut}
+          onAddCharacter={() => addCharacterAtPlayhead()}
+          onAddScene={() => addSceneAtPlayhead()}
+          onEditSelection={() => setSheet('edit')}
+          shortcutFor={shortcutFor}
+        />
+        {sheet !== 'none' && <div className={styles.backdrop} aria-hidden="true" onClick={closeSheet} />}
+        <div className={styles.slot} data-sheet={sheet === 'tool' ? 'open' : 'closed'}>
+          <div className={styles.sheetBar}>
+            <span className={styles.grabber} aria-hidden="true" />
+            <button type="button" className={styles.done} onClick={closeSheet}>
+              Done
             </button>
-          ))}
+          </div>
+          <LibraryPanel
+            tool={tool}
+            importShortcut={shortcutFor('media.import')}
+            onVoiceover={() => setVoiceoverOpen(true)}
+            onAiVideo={() => setAiVideoOpen(true)}
+            onAdded={closeSheet}
+          />
         </div>
-        <div className={styles.slot} id="slot-media" data-active={mobilePanel === 'media'}>
-          <MediaLibrary importShortcut={shortcutFor('media.import')} onVoiceover={() => setVoiceoverOpen(true)} onAiVideo={() => setAiVideoOpen(true)} />
-        </div>
-        <div className={styles.slot} id="slot-edit" data-active={mobilePanel === 'edit'}>
+        <div className={styles.slot} data-sheet={sheet === 'edit' ? 'open' : 'closed'}>
+          <div className={styles.sheetBar}>
+            <span className={styles.grabber} aria-hidden="true" />
+            <button type="button" className={styles.done} onClick={closeSheet}>
+              Done
+            </button>
+          </div>
           <Inspector />
         </div>
       </main>

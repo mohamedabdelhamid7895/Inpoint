@@ -7,7 +7,7 @@ import { useEditor } from '../../store/editorStore';
 import styles from './Inspector.module.css';
 
 /** A small drawing of a scene at the project's shape, for the picker. */
-function SceneThumb({ design, width, height }: { design: SceneDesign; width: number; height: number }) {
+export function SceneThumb({ design, width, height }: { design: SceneDesign; width: number; height: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const w = width >= height ? 96 : Math.round((96 * width) / height);
   const h = width >= height ? Math.round((96 * height) / width) : 96;

@@ -3,81 +3,121 @@
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --surface-0: #0e0f12;
-  --surface-1: #16181d;
-  --surface-2: #1e2128;
-  --surface-3: #2a2e38;
-  --border: #2c313c;
-  --border-strong: #646b7b;
-  --text: #eceef2;
-  --text-muted: #9aa1ae;
+  --surface-0: #0e0e10;
+  --surface-1: #161619;
+  --surface-2: #1d1d21;
+  --surface-3: #2a2a30;
+  --border: #26262b;
+  --border-strong: #7a7a84;
+  --text: #ededef;
+  --text-muted: #9a9aa3;
   --brand: #ff6a3d;
   --brand-hover: #ff835c;
-  --on-brand: #16181d;
+  --on-brand: #1b0d07;
   --playhead: var(--brand);
   --focus: #ffa585;
-  --clip-video: #34b5a6;
-  --clip-audio: #8fc95a;
-  --clip-text: #f2c14e;
-  --clip-character: #ff9ec4;
-  --clip-scene: #7cc4f5;
-  --clip-transition: #b49cff;
-  --on-clip: #0e0f12;
+  --clip-video: #24433e;
+  --clip-video-ink: #a8e6dc;
+  --clip-audio: #1f3328;
+  --clip-audio-ink: #a6e3b8;
+  --clip-text: #3b3122;
+  --clip-text-ink: #f3d9a4;
+  --clip-character: #3a2533;
+  --clip-character-ink: #f6c4dc;
+  --clip-scene: #1f3346;
+  --clip-scene-ink: #b5dcf7;
+  --clip-transition: #2e2748;
+  --clip-transition-ink: #d1c4ff;
   --success: #3ecf8e;
   --warning: #f5a524;
   --danger: #ff5c6c;
+  --glass: rgba(29, 29, 33, 0.78);
+  --stage: radial-gradient(120% 90% at 50% 40%, #1c1c20 0%, #0b0b0c 70%);
+  --glow-opacity: 0.32;
+  --shadow-panel: none;
   --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
   --shadow-dialog: 0 16px 48px rgba(0, 0, 0, 0.6);
+  --shadow-frame: 0 0 0 1px rgba(255, 255, 255, 0.08), 0 30px 60px rgba(0, 0, 0, 0.5);
 }
 
 [data-theme='light'] {
   color-scheme: light;
-  --surface-0: #f4f5f7;
+  --surface-0: #eeece7;
   --surface-1: #ffffff;
-  --surface-2: #eef0f3;
-  --surface-3: #e2e5ea;
-  --border: #d9dde3;
-  --border-strong: #7f8796;
-  --text: #16181d;
-  --text-muted: #5b6270;
-  --brand: #c7400f;
-  --brand-hover: #ad360b;
+  --surface-2: #f6f4f0;
+  --surface-3: #ece9e2;
+  --border: #e6e3dc;
+  --border-strong: #7a7770;
+  --text: #1d1c1a;
+  --text-muted: #6b6862;
+  --brand: #c4461a;
+  --brand-hover: #a83a14;
   --on-brand: #ffffff;
   --playhead: var(--brand);
-  --focus: #c7400f;
-  --clip-video: #2a9d90;
-  --clip-audio: #6fae3d;
-  --clip-text: #e0a92e;
-  --clip-character: #e66a9b;
-  --clip-scene: #4fa3e0;
-  --clip-transition: #8f72f0;
-  --on-clip: #0e0f12;
+  --focus: #c4461a;
+  --clip-video: #d5ebe7;
+  --clip-video-ink: #1d4d46;
+  --clip-audio: #dde9d8;
+  --clip-audio-ink: #2f5228;
+  --clip-text: #f6e7c1;
+  --clip-text-ink: #5b4310;
+  --clip-character: #f5d9e6;
+  --clip-character-ink: #6b2147;
+  --clip-scene: #dbeaf6;
+  --clip-scene-ink: #1e4a6e;
+  --clip-transition: #e6e0fb;
+  --clip-transition-ink: #43317f;
   --success: #17804f;
   --warning: #9a610f;
-  --danger: #d7263d;
+  --danger: #c4263a;
+  --glass: rgba(255, 255, 255, 0.84);
+  --stage: radial-gradient(120% 90% at 50% 40%, #faf9f6 0%, #e7e4dd 75%);
+  --glow-opacity: 0.22;
+  --shadow-panel: 0 1px 2px rgba(29, 28, 26, 0.05), 0 8px 24px rgba(29, 28, 26, 0.05);
   --shadow-popover: 0 8px 24px rgba(22, 24, 29, 0.16);
   --shadow-dialog: 0 16px 48px rgba(22, 24, 29, 0.2);
+  --shadow-frame: 0 2px 4px rgba(29, 28, 26, 0.08), 0 24px 48px rgba(29, 28, 26, 0.18);
 }
 
 :root {
   --space-1: 4px;
   --space-2: 8px;
+  --space-gap: 10px;
   --space-3: 12px;
   --space-4: 16px;
   --space-6: 24px;
   --space-8: 32px;
-  --radius-sm: 4px;
-  --radius-md: 6px;
-  --radius-lg: 10px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
   --radius-pill: 999px;
-  --control-height: 28px;
+  --radius-xl: 24px;
+  --control-height: 32px;
   --hit-target-min: 24px;
   --track-height: 48px;
   --ruler-height: 28px;
-  --panel-header-height: 36px;
+  --panel-header-height: 48px;
   --playhead-width: 2px;
-  --font-sans: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --rail-width: 72px;
+  --font-sans: Geist, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, Menlo, monospace;
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+}
+
+.type-serif-title {
+  font-family: var(--font-serif);
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.type-serif-heading {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  line-height: 28px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
 }
 
 .type-display {
@@ -97,7 +137,7 @@
 
 .type-heading {
   font-family: var(--font-sans);
-  font-size: 15px;
+  font-size: 14px;
   line-height: 20px;
   font-weight: 600;
 }
@@ -105,7 +145,7 @@
 .type-body {
   font-family: var(--font-sans);
   font-size: 13px;
-  line-height: 18px;
+  line-height: 19px;
   font-weight: 400;
 }
 

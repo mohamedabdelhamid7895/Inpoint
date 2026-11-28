@@ -20,16 +20,19 @@ interface TimelineProps {
   onAddTransition: () => void;
   onAddCharacter: () => void;
   onAddScene: () => void;
+  /** Phones: open the selected clip's settings. */
+  onEditSelection: () => void;
   shortcutFor: (
     action: 'timeline.split' | 'edit.delete' | 'timeline.zoomIn' | 'timeline.zoomOut' | 'clip.addText' | 'clip.addTransition' | 'clip.addCharacter' | 'clip.addScene',
   ) => string;
 }
 
-export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, onAddCharacter, onAddScene, shortcutFor }: TimelineProps) {
+export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, onEditSelection, shortcutFor }: TimelineProps) {
   const project = useEditor((s) => s.project);
   const playhead = useEditor((s) => s.playhead);
   const pxPerSecond = useEditor((s) => s.pxPerSecond);
   const selection = useEditor((s) => s.selection);
+  const selected = useEditor((s) => (s.selection.length === 1 ? s.project.clips[s.selection[0]] : undefined));
   const setZoom = useEditor((s) => s.setZoom);
   const setPlayhead = useEditor((s) => s.setPlayhead);
   const select = useEditor((s) => s.select);
@@ -149,40 +152,37 @@ export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, onAddC
   return (
     <section className={styles.area} aria-label="Timeline">
       <div className={styles.toolbar} role="toolbar" aria-label="Timeline tools">
-        <Button variant="ghost" icon="text" aria-label="Add text" shortcut={shortcutFor('clip.addText')} onClick={onAddText} />
+        {selected && (
+          <Button variant="primary" icon="character" className={styles.editPill} onClick={onEditSelection}>
+            Edit {selected.name}
+          </Button>
+        )}
+        <Button variant="pill" icon="split" aria-label="Split at playhead" shortcut={shortcutFor('timeline.split')} onClick={onSplit}>
+          <span className={styles.pillLabel}>Split</span>
+        </Button>
         <Button
-          variant="ghost"
-          icon="character"
-          aria-label="Add talking character"
-          shortcut={shortcutFor('clip.addCharacter')}
-          title={`Add a character that talks with the voice under the playhead (${shortcutFor('clip.addCharacter')})`}
-          onClick={onAddCharacter}
-        />
-        <Button
-          variant="ghost"
-          icon="scene"
-          aria-label="Add background"
-          shortcut={shortcutFor('clip.addScene')}
-          title={`Add a drawn background: kitchen, street, park and more (${shortcutFor('clip.addScene')})`}
-          onClick={onAddScene}
-        />
-        <Button
-          variant="ghost"
-          icon="transition"
-          aria-label="Add transition"
-          shortcut={shortcutFor('clip.addTransition')}
-          title={`Add a crossfade at the nearest cut (${shortcutFor('clip.addTransition')})`}
-          onClick={onAddTransition}
-        />
-        <Button variant="ghost" icon="split" aria-label="Split at playhead" shortcut={shortcutFor('timeline.split')} onClick={onSplit} />
-        <Button
-          variant="ghost"
+          variant="pill"
           icon="trash"
           aria-label="Delete selected clips"
           shortcut={shortcutFor('edit.delete')}
           disabled={selection.length === 0}
           onClick={onDelete}
-        />
+        >
+          <span className={styles.pillLabel}>Delete</span>
+        </Button>
+        <Button
+          variant="pill"
+          icon="transition"
+          aria-label="Add transition"
+          shortcut={shortcutFor('clip.addTransition')}
+          title={`Add a crossfade at the nearest cut (${shortcutFor('clip.addTransition')})`}
+          onClick={onAddTransition}
+        >
+          <span className={styles.pillLabel}>Transition</span>
+        </Button>
+        <Button variant="pill" icon="text" aria-label="Add text" shortcut={shortcutFor('clip.addText')} onClick={onAddText}>
+          <span className={styles.pillLabel}>Text</span>
+        </Button>
         <span className={styles.spacer} />
         <span className={`type-timecode ${styles.toolbarTimecode}`} aria-label="Playhead position">
           {framesToTimecode(playhead, fps)}

@@ -2,81 +2,156 @@
   grid-area: top;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 var(--space-3) 0 var(--space-4);
-  background: var(--surface-1);
-  border-bottom: 1px solid var(--border);
+  gap: var(--space-4);
+  padding: 0 var(--space-1);
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  min-width: 0;
+  gap: var(--space-3);
   flex: 1;
+  min-width: 0;
 }
 
-.brand > svg {
+.logo {
   flex-shrink: 0;
 }
 
-.divider {
-  color: var(--text-muted);
-}
-
-.actions {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.actions > :last-child {
-  margin-left: var(--space-2);
-}
-
-.brand > span {
+.title {
+  margin: 0;
+  min-width: 0;
   white-space: nowrap;
-}
-
-.brand > span:last-child {
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.brand > .save {
-  margin-left: var(--space-2);
+.save {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
   color: var(--text-muted);
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.save[data-status='saving'] .dot {
+  background: var(--text-muted);
 }
 
 .save[data-status='error'] {
   color: var(--danger);
 }
 
-@media (max-width: 900px) {
-  .brand > .save {
+.save[data-status='error'] .dot {
+  background: var(--danger);
+}
+
+.formats {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+}
+
+.formats button,
+.formatCycle {
+  height: 30px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-muted);
+  font: 500 13px/16px var(--font-sans);
+  cursor: pointer;
+}
+
+.formats button[aria-pressed='true'] {
+  background: var(--surface-3);
+  color: var(--text);
+}
+
+.formatCycle {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  flex: 1;
+}
+
+.export {
+  height: 40px;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-4);
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+@media (max-width: 1180px) {
+  .save {
     display: none;
   }
 }
 
-.title {
-  margin: 0;
-}
-
-/* Phones: room for the actions; the project name and keyboard help step aside. */
-@media (max-width: 600px) {
+/* Phones: glass controls floating over the top of the video. */
+@media (max-width: 700px) {
   .bar {
-    padding: 0 var(--space-2) 0 var(--space-3);
+    grid-area: stage;
+    align-self: start;
+    z-index: 3;
     gap: var(--space-2);
+    padding: var(--space-3) var(--space-3) 0;
   }
 
-  .brand > .divider,
-  .brand > .name,
-  .keyboard {
+  .brand {
+    height: 44px;
+    padding: 0 var(--space-3) 0 6px;
+    gap: var(--space-2);
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+
+  .title {
+    font-size: 19px;
+    line-height: 22px;
+  }
+
+  .formats,
+  .optional {
     display: none;
+  }
+
+  .formatCycle {
+    display: block;
+    height: 44px;
+    background: var(--glass);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: var(--text);
   }
 
   .actions {
-    gap: 0;
+    flex: none;
+  }
+
+  .export {
+    height: 44px;
+    margin: 0;
+    border-radius: 14px;
   }
 }

@@ -1,0 +1,85 @@
+.rail {
+  grid-area: rail;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) 0;
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-panel);
+}
+
+.tool {
+  width: 58px;
+  height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  color: var(--text-muted);
+  font: 500 11px/14px var(--font-sans);
+  cursor: pointer;
+}
+
+.tool:hover {
+  color: var(--text);
+  background: var(--surface-2);
+}
+
+.tool[aria-pressed='true'] {
+  color: var(--text);
+  background: var(--surface-3);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+}
+
+/* Phones: round glass buttons floating on the right of the video. */
+@media (max-width: 700px) {
+  .rail {
+    grid-area: stage;
+    align-self: center;
+    justify-self: end;
+    z-index: 3;
+    margin: 0 var(--space-1) 40px 0;
+    gap: 2px;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .tool {
+    width: 54px;
+    height: auto;
+    gap: 2px;
+    background: none;
+    color: #ffffff;
+  }
+
+  .tool:hover,
+  .tool[aria-pressed='true'] {
+    background: none;
+  }
+
+  .icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgb(22 22 25 / 0.62);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgb(255 255 255 / 0.14);
+  }
+
+  .label {
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.85);
+  }
+}

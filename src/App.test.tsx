@@ -226,6 +226,7 @@ describe('App: AI voiceover', () => {
     const user = userEvent.setup();
     render(<App />);
     useEditor.getState().setPlayhead(30);
+    await user.click(screen.getByRole('button', { name: 'Voice' }));
     await user.click(screen.getByRole('button', { name: 'AI voiceover' }));
     const dialog = screen.getByRole('dialog', { name: 'AI voiceover' });
     await user.type(within(dialog).getByRole('textbox', { name: 'Script' }), 'Welcome');

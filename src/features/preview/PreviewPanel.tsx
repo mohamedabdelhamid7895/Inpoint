@@ -24,6 +24,7 @@ export function PreviewPanel() {
   const playing = useEditor((s) => s.playing);
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const glowRef = useRef<HTMLCanvasElement>(null);
   const mediaRef = useRef<HTMLDivElement>(null);
   const engine = useRef<{ renderer: Renderer; pool: MediaPool; draw: () => void } | null>(null);
   const [supported, setSupported] = useState(true);
@@ -46,7 +47,9 @@ export function PreviewPanel() {
       return;
     }
     let scheduled = 0;
+    let glowTick = 0;
     const r = renderer;
+    const glow = glowRef.current?.getContext('2d') ?? null;
     const pool = new MediaPool(() => draw(), mediaRef.current);
     setClockProvider((frame) => pool.clockSource(useEditor.getState().project, frame));
     function paint() {
@@ -55,6 +58,15 @@ export function PreviewPanel() {
       const items = pool.update(p, frame, isPlaying, canvas!.width, canvas!.height, showOriginal);
       r.retain(new Set(items.map((i) => i.key)));
       r.render(items);
+      // The soft glow behind the frame: a tiny copy of the picture, blurred by CSS.
+      // Updated every few frames while playing; it changes slowly anyway.
+      if (glow && (!isPlaying || glowTick++ % 6 === 0)) {
+        try {
+          glow.drawImage(canvas!, 0, 0, glow.canvas.width, glow.canvas.height);
+        } catch {
+          // The canvas can't be read yet; the glow just stays as it was.
+        }
+      }
     }
     function draw() {
       if (!scheduled) scheduled = requestAnimationFrame(paint);
@@ -133,6 +145,14 @@ export function PreviewPanel() {
 
   return (
     <section className={styles.area} aria-label="Preview">
+      <canvas
+        ref={glowRef}
+        className={styles.glow}
+        width={36}
+        height={Math.max(1, Math.round((36 * project.height) / project.width))}
+        style={size.width ? { width: size.width * 2.2, height: size.height * 2.2 } : undefined}
+        aria-hidden="true"
+      />
       <div ref={stageRef} className={styles.stage}>
         <canvas
           ref={canvasRef}
@@ -150,11 +170,13 @@ export function PreviewPanel() {
         )}
       </div>
       <footer className={styles.footer}>
+        <span className="type-timecode">{framesToTimecode(playhead, project.fps)}</span>
         <div className={styles.transport}>
           <Button variant="ghost" icon="skipStart" aria-label="Go to start" shortcut={key('playhead.start')} onClick={() => setPlayhead(0)} />
           <Button variant="ghost" icon="stepBack" aria-label="Previous frame (hold to keep going)" shortcut={key('playhead.prevFrame')} {...stepBack} />
           <Button
             variant="secondary"
+            className={styles.play}
             icon={playing ? 'pause' : 'play'}
             aria-label={playing ? 'Pause' : 'Play'}
             shortcut={key('playback.toggle')}
@@ -163,7 +185,6 @@ export function PreviewPanel() {
           />
           <Button variant="ghost" icon="stepForward" aria-label="Next frame (hold to keep going)" shortcut={key('playhead.nextFrame')} {...stepForward} />
         </div>
-        <span className="type-timecode">{framesToTimecode(playhead, project.fps)}</span>
         <span className={`type-timecode ${styles.muted}`}>{framesToTimecode(duration, project.fps)}</span>
       </footer>
     </section>
