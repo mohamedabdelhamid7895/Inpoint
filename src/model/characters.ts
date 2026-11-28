@@ -1,4 +1,4 @@
-import type { CharacterDesign, CharacterStyle, Expression } from './types';
+import { clipDuration, type CharacterAction, type CharacterDesign, type CharacterStyle, type Clip, type Expression } from './types';
 
 export interface DesignInfo {
   id: CharacterDesign;
@@ -37,6 +37,19 @@ export const EXPRESSIONS: { value: Expression; label: string }[] = [
   { value: 'angry', label: 'Angry' },
 ];
 
+export const ACTIONS: { value: CharacterAction; label: string }[] = [
+  { value: 'idle', label: 'Stand' },
+  { value: 'walk', label: 'Walk' },
+  { value: 'wave', label: 'Wave' },
+  { value: 'point', label: 'Point' },
+  { value: 'jump', label: 'Jump' },
+  { value: 'dance', label: 'Dance' },
+  { value: 'cheer', label: 'Cheer' },
+];
+
+/** How far off the frame's edge a character can stand (to walk in or out), as a fraction. */
+export const OFF_SCREEN = 0.35;
+
 export function defaultCharacterStyle(design: CharacterDesign, voice: CharacterStyle['voice'] = 'auto'): CharacterStyle {
   const info = designInfo(design);
   return {
@@ -51,6 +64,8 @@ export function defaultCharacterStyle(design: CharacterDesign, voice: CharacterS
     flip: false,
     voice,
     sensitivity: 1,
+    framing: 'full',
+    action: 'idle',
   };
 }
 
@@ -58,4 +73,25 @@ export function defaultCharacterStyle(design: CharacterDesign, voice: CharacterS
 export function withDesign(style: CharacterStyle, design: CharacterDesign): CharacterStyle {
   const info = designInfo(design);
   return { ...style, design, color: info.color, accent: info.accent, outfit: info.outfit };
+}
+
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/** Whether a character goes somewhere during its clip. */
+export const moves = (style: CharacterStyle) =>
+  (style.toX !== undefined && style.toX !== style.x) || (style.toY !== undefined && style.toY !== style.y);
+
+/**
+ * Where a character is at a frame: it goes from (x, y) to (toX, toY) over its clip, at a
+ * steady pace when walking and easing in and out otherwise, and turns to face where it goes.
+ */
+export function placeAt(style: CharacterStyle, clip: Pick<Clip, 'start' | 'inPoint' | 'outPoint'>, frame: number) {
+  const toX = style.toX ?? style.x;
+  const toY = style.toY ?? style.y;
+  const length = Math.max(1, clipDuration(clip) - 1);
+  const linear = Math.min(1, Math.max(0, (frame - clip.start) / length));
+  const t = style.action === 'walk' ? linear : smooth(linear);
+  const movingLeft = toX < style.x - 1e-3;
+  return { x: style.x + (toX - style.x) * t, y: style.y + (toY - style.y) * t, flip: style.flip !== movingLeft };
 }

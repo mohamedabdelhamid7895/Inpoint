@@ -6,6 +6,7 @@ import { MediaLibrary } from './features/library/MediaLibrary';
 import { PreviewPanel } from './features/preview/PreviewPanel';
 import {
   addCharacterAtPlayhead,
+  addSceneAtPlayhead,
   addTextAtPlayhead,
   addTransitionAtCut,
   deleteSelection,
@@ -19,6 +20,7 @@ import { Timeline } from './features/timeline/Timeline';
 import { ZOOM_STEP } from './features/timeline/zoom';
 import { ExportDialog } from './features/export/ExportDialog';
 import { VoiceoverDialog } from './features/voiceover/VoiceoverDialog';
+import { AiVideoDialog } from './features/aivideo/AiVideoDialog';
 import { ShortcutsDialog } from './features/shortcuts/ShortcutsDialog';
 import { TopBar } from './features/topbar/TopBar';
 import { useShortcutLabel } from './shortcuts/keymapStore';
@@ -45,6 +47,7 @@ export default function App() {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
   const [voiceoverOpen, setVoiceoverOpen] = useState(false);
+  const [aiVideoOpen, setAiVideoOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -76,6 +79,7 @@ export default function App() {
     'clip.addText': addTextAtPlayhead,
     'clip.addTransition': addTransitionAtCut,
     'clip.addCharacter': () => addCharacterAtPlayhead(),
+    'clip.addScene': () => addSceneAtPlayhead(),
     'clip.trimStart': () => trimSelectionToPlayhead('start'),
     'clip.trimEnd': () => trimSelectionToPlayhead('end'),
     'media.import': requestImport,
@@ -97,13 +101,14 @@ export default function App() {
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onExport={() => setExportOpen(true)}
       />
-      <MediaLibrary importShortcut={shortcutFor('media.import')} onVoiceover={() => setVoiceoverOpen(true)} />
+      <MediaLibrary importShortcut={shortcutFor('media.import')} onVoiceover={() => setVoiceoverOpen(true)} onAiVideo={() => setAiVideoOpen(true)} />
       <PreviewPanel />
       <Inspector />
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
       <VoiceoverDialog open={voiceoverOpen} onClose={() => setVoiceoverOpen(false)} />
-      <Timeline onSplit={splitAtPlayhead} onDelete={deleteSelection} onAddText={addTextAtPlayhead} onAddTransition={addTransitionAtCut} onAddCharacter={() => addCharacterAtPlayhead()} shortcutFor={shortcutFor} />
+      <AiVideoDialog open={aiVideoOpen} onClose={() => setAiVideoOpen(false)} />
+      <Timeline onSplit={splitAtPlayhead} onDelete={deleteSelection} onAddText={addTextAtPlayhead} onAddTransition={addTransitionAtCut} onAddCharacter={() => addCharacterAtPlayhead()} onAddScene={() => addSceneAtPlayhead()} shortcutFor={shortcutFor} />
     </div>
   );
 }

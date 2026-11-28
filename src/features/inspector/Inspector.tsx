@@ -5,6 +5,8 @@ import { Panel } from '../../ui/Panel';
 import styles from './Inspector.module.css';
 import { CharacterPanel } from './CharacterPanel';
 import { ColorPanel } from './ColorPanel';
+import { ProjectPanel } from './ProjectPanel';
+import { ScenePanel } from './ScenePanel';
 import { TextEditor } from './TextEditor';
 import { TransitionPanel } from './TransitionPanel';
 
@@ -27,6 +29,17 @@ export function Inspector() {
         <div className={styles.section}>
           <CharacterPanel clip={clip} />
         </div>
+      )}
+
+      {clip?.kind === 'scene' && (
+        <>
+          <div className={styles.section}>
+            <ScenePanel clip={clip} />
+          </div>
+          <div className={styles.section}>
+            <ColorPanel clip={clip} />
+          </div>
+        </>
       )}
 
       {clip?.kind === 'video' && clip.assetId && (
@@ -56,10 +69,13 @@ export function Inspector() {
             <dt>Source out</dt>
             <dd className="type-timecode">{tc(clip.outPoint)}</dd>
           </dl>
+        ) : selection.length > 1 ? (
+          <p className={`type-body ${styles.muted}`}>{selection.length} clips selected</p>
         ) : (
-          <p className={`type-body ${styles.muted}`}>
-            {selection.length > 1 ? `${selection.length} clips selected` : 'Select a clip to see its properties.'}
-          </p>
+          <div className={styles.panel}>
+            <ProjectPanel />
+            <p className={`type-body ${styles.muted}`}>Select a clip to see its properties.</p>
+          </div>
         )}
       </div>
 

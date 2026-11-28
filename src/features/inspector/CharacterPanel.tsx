@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { setCharacter } from '../../commands/clipCommands';
 import { drawCharacter } from '../../engine/characterArt';
-import { CHARACTER_DESIGNS, EXPRESSIONS, SKIN_TONES, withDesign } from '../../model/characters';
+import { ACTIONS, CHARACTER_DESIGNS, EXPRESSIONS, moves, OFF_SCREEN, SKIN_TONES, withDesign } from '../../model/characters';
 import type { CharacterStyle, Clip, Id } from '../../model/types';
 import { useEditor } from '../../store/editorStore';
 import styles from './Inspector.module.css';
@@ -13,15 +13,21 @@ function Thumb({ style }: { style: CharacterStyle }) {
     const ctx = ref.current?.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, 96, 96);
-    drawCharacter(ctx, { ...style, flip: false }, { mouth: 0, blink: false, bob: 0 }, 48, 50, 84);
+    drawCharacter(ctx, { ...style, flip: false, framing: 'bust' }, { mouth: 0, blink: false, bob: 0 }, 48, 50, 84);
   }, [style]);
   return <canvas ref={ref} width={96} height={96} className={styles.thumb} aria-hidden="true" />;
 }
 
-const SLIDERS: { key: 'x' | 'y' | 'size' | 'sensitivity'; label: string; min: number; max: number; format: (v: number) => string }[] = [
-  { key: 'size', label: 'Size', min: 0.1, max: 1, format: (v) => `${Math.round(v * 100)}%` },
-  { key: 'x', label: 'Left – right', min: 0, max: 1, format: (v) => `${Math.round(v * 100)}%` },
-  { key: 'y', label: 'Up – down', min: 0, max: 1, format: (v) => `${Math.round(v * 100)}%` },
+type SliderKey = 'x' | 'y' | 'toX' | 'toY' | 'size' | 'sensitivity';
+const percent = (v: number) => `${Math.round(v * 100)}%`;
+const POSITION = { min: -OFF_SCREEN, max: 1 + OFF_SCREEN, format: percent };
+
+const SLIDERS: { key: SliderKey; label: string; min: number; max: number; format: (v: number) => string; moving?: boolean }[] = [
+  { key: 'size', label: 'Size', min: 0.1, max: 1, format: percent },
+  { key: 'x', label: 'Left – right', ...POSITION },
+  { key: 'y', label: 'Up – down', ...POSITION },
+  { key: 'toX', label: 'Ends at left – right', ...POSITION, moving: true },
+  { key: 'toY', label: 'Ends at up – down', ...POSITION, moving: true },
   { key: 'sensitivity', label: 'Mouth movement', min: 0.5, max: 2, format: (v) => `${v.toFixed(1)}×` },
 ];
 
@@ -35,6 +41,13 @@ export function CharacterPanel({ clip }: { clip: Clip }) {
   const style = clip.character;
   if (!style) return null;
   const isPerson = CHARACTER_DESIGNS.find((d) => d.id === style.design)?.group === 'people';
+  const full = style.framing === 'full';
+  const valueOf = (key: SliderKey) => style[key] ?? (key === 'toY' ? style.y : style.x);
+  const moving = moves(style);
+  const ground = 0.62;
+  /** Walks across the frame: in from one side to the middle. */
+  const walkIn = (from: 'left' | 'right') =>
+    change({ action: 'walk', framing: 'full', x: from === 'left' ? -0.2 : 1.2, toX: 0.5, y: ground, toY: ground });
 
   const change = (patch: Partial<CharacterStyle>, merge?: string) => {
     const { project: p, dispatch } = useEditor.getState();
@@ -73,6 +86,57 @@ export function CharacterPanel({ clip }: { clip: Clip }) {
       ))}
 
       <fieldset className={styles.field}>
+        <legend className="type-label">Shot</legend>
+        <div className={styles.segmented} style={{ gridTemplateColumns: 'repeat(2, 1fr)' }}>
+          <button type="button" className="type-body" aria-pressed={full} onClick={() => change({ framing: 'full', y: Math.min(style.y, ground) })}>
+            Full body
+          </button>
+          <button type="button" className="type-body" aria-pressed={!full} onClick={() => change({ framing: 'bust', y: Math.max(style.y, 0.7) })}>
+            Close-up
+          </button>
+        </div>
+      </fieldset>
+
+      {full && (
+        <fieldset className={styles.field}>
+          <legend className="type-label">Action</legend>
+          <ul className={styles.presets}>
+            {ACTIONS.map((a) => (
+              <li key={a.value} className={styles.presetItem}>
+                <button
+                  type="button"
+                  className={`${styles.chip} type-caption`}
+                  aria-pressed={(style.action ?? 'idle') === a.value}
+                  onClick={() => change({ action: a.value })}
+                >
+                  {a.label}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <div className={styles.saveRow}>
+            <button type="button" className={`${styles.chip} type-caption`} onClick={() => walkIn('left')}>
+              Walk in from the left
+            </button>
+            <button type="button" className={`${styles.chip} type-caption`} onClick={() => walkIn('right')}>
+              Walk in from the right
+            </button>
+          </div>
+        </fieldset>
+      )}
+
+      <label className={styles.checkbox}>
+        <input
+          type="checkbox"
+          checked={moving}
+          onChange={(e) =>
+            change(e.target.checked ? { toX: style.x < 0.5 ? style.x + 0.35 : style.x - 0.35, toY: style.y } : { toX: undefined, toY: undefined })
+          }
+        />
+        <span className="type-body">Moves during the clip</span>
+      </label>
+
+      <fieldset className={styles.field}>
         <legend className="type-label">Mood</legend>
         <ul className={styles.presets}>
           {EXPRESSIONS.map((e) => (
@@ -107,7 +171,7 @@ export function CharacterPanel({ clip }: { clip: Clip }) {
 
       <div className={styles.colorRow}>
         <label className={styles.field}>
-          <span className="type-label">{isPerson ? 'Skin' : 'Body'}</span>
+          <span className="type-label">{isPerson ? 'Any skin' : 'Body'}</span>
           <input type="color" className={styles.color} value={style.color} onChange={(e) => change({ color: e.target.value }, sliding('color'))} onFocus={startSession} />
         </label>
         <label className={styles.field}>
@@ -145,10 +209,11 @@ export function CharacterPanel({ clip }: { clip: Clip }) {
       {linkedMissing && <p className={`type-body ${styles.muted}`}>The sound it followed was removed. Pick another one.</p>}
 
       <div className={styles.controls}>
-        {SLIDERS.map(({ key, label, min, max, format }) => (
+        {SLIDERS.filter((sl) => !sl.moving || moving).map(({ key, label, min, max, format }) => (
           <label key={key} className={styles.field}>
             <span className="type-label">
-              {label} <span className={styles.value}>{format(style[key])}</span>
+              {moving && (key === 'x' || key === 'y') ? `Starts at ${label.toLowerCase()}` : label}{' '}
+              <span className={styles.value}>{format(valueOf(key))}</span>
             </span>
             <input
               type="range"
@@ -156,8 +221,8 @@ export function CharacterPanel({ clip }: { clip: Clip }) {
               min={min}
               max={max}
               step={0.01}
-              value={style[key]}
-              aria-valuetext={format(style[key])}
+              value={valueOf(key)}
+              aria-valuetext={format(valueOf(key))}
               onPointerDown={startSession}
               onFocus={startSession}
               onChange={(e) => change({ [key]: Number(e.target.value) }, sliding(key))}

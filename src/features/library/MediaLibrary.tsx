@@ -11,7 +11,7 @@ import styles from './MediaLibrary.module.css';
 
 const hasFiles = (event: DragEvent) => event.dataTransfer.types.includes('Files');
 
-export function MediaLibrary({ importShortcut, onVoiceover }: { importShortcut?: string; onVoiceover: () => void }) {
+export function MediaLibrary({ importShortcut, onVoiceover, onAiVideo }: { importShortcut?: string; onVoiceover: () => void; onAiVideo: () => void }) {
   const assets = useEditor((s) => s.project.assets);
   const fps = useEditor((s) => s.project.fps);
   const addAssets = useEditor((s) => s.addAssets);
@@ -48,6 +48,7 @@ export function MediaLibrary({ importShortcut, onVoiceover }: { importShortcut?:
       className={styles.area}
       actions={
         <>
+          <Button variant="ghost" icon="sparkle" aria-label="AI video" title="Make a clip with an AI video model" onClick={onAiVideo} />
           <Button variant="ghost" icon="mic" aria-label="AI voiceover" onClick={onVoiceover} />
           <Button
             variant="ghost"

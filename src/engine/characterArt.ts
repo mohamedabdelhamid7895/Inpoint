@@ -6,13 +6,34 @@ import type { CharacterDesign, CharacterStyle, Expression } from '../model/types
  * centre, so one drawing works at any size, in the preview and in the export.
  */
 
+/** One arm or leg: angle from hanging straight down (positive swings toward +x), and a bend. */
+export interface Limb {
+  angle: number;
+  /** Elbow or knee bend, as a fraction of the limb's length (sideways). */
+  bend: number;
+  /** Lifts a foot off the ground (legs only), in character heights. */
+  lift?: number;
+}
+
 export interface Pose {
   /** How open the mouth is, 0 (closed) to 1 (wide). */
   mouth: number;
   blink: boolean;
-  /** Small vertical shift, in character heights (talking bob, idle breathing). */
+  /** Small vertical shift, in character heights (talking bob, idle breathing, jumps). */
   bob: number;
+  /** Full body only: limbs, body tilt (radians), sideways sway and squash (1 = none). */
+  armL?: Limb;
+  armR?: Limb;
+  legL?: Limb;
+  legR?: Limb;
+  lean?: number;
+  sway?: number;
+  squash?: number;
 }
+
+const REST_ARM_L: Limb = { angle: -0.14, bend: 0.06 };
+const REST_ARM_R: Limb = { angle: 0.14, bend: -0.06 };
+const REST_LEG: Limb = { angle: 0, bend: 0 };
 
 type Ctx = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
 
@@ -482,15 +503,124 @@ function person(ctx: Ctx, design: CharacterDesign, s: CharacterStyle): FaceLayou
 
 export const isPerson = (design: CharacterDesign) => ['sam', 'layla', 'omar', 'mona', 'zane'].includes(design);
 
+/** Draws the head (or the whole fruit) and its face in the unit box. */
+function upper(ctx: Ctx, style: CharacterStyle, pose: Pose) {
+  const face = isPerson(style.design) ? person(ctx, style.design, style) : fruit(ctx, style.design, style);
+  eyes(ctx, face, style.expression, pose.blink);
+  mouth(ctx, face, style.expression, pose.mouth);
+}
+
+/** A rubber-hose limb from (x, y): an outlined curved stroke, ending in a hand or a shoe. */
+function limb(
+  ctx: Ctx,
+  x: number,
+  y: number,
+  length: number,
+  pose: Limb,
+  width: number,
+  color: string,
+  end: (ex: number, ey: number, angle: number) => void,
+) {
+  const ex = x + Math.sin(pose.angle) * length;
+  const ey = y + Math.cos(pose.angle) * length - (pose.lift ?? 0);
+  // Bend sideways from the straight line, perpendicular to it.
+  const mx = (x + ex) / 2 + Math.cos(pose.angle) * pose.bend * length;
+  const my = (y + ey) / 2 - Math.sin(pose.angle) * pose.bend * length;
+  ctx.lineCap = 'round';
+  for (const [w, c] of [
+    [width + 0.016, shade(color, -0.45)],
+    [width, color],
+  ] as const) {
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(mx, my, ex, ey);
+    ctx.lineWidth = w;
+    ctx.strokeStyle = c;
+    ctx.stroke();
+  }
+  end(ex, ey, pose.angle);
+}
+
+function blob(ctx: Ctx, x: number, y: number, rx: number, ry: number, color: string, rotation = 0) {
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.lineWidth = 0.01;
+  ctx.strokeStyle = shade(color, -0.45);
+  ctx.stroke();
+}
+
+const SHOE = '#3a2a2a';
+const GLOVE = '#ffffff';
+const PANTS = '#2f3e5c';
+
+/** A whole person: legs, shirt, the head-and-shoulders drawing scaled down, then arms. */
+function fullPerson(ctx: Ctx, style: CharacterStyle, pose: Pose) {
+  const foot = (fx: number, fy: number) => blob(ctx, fx + 0.025, fy + 0.005, 0.055, 0.028, SHOE);
+  limb(ctx, -0.085, 0.17, 0.3, pose.legL ?? REST_LEG, 0.075, PANTS, foot);
+  limb(ctx, 0.085, 0.17, 0.3, pose.legR ?? REST_LEG, 0.075, PANTS, foot);
+  // Shirt.
+  ctx.beginPath();
+  ctx.moveTo(-0.2, -0.02);
+  ctx.lineTo(0.2, -0.02);
+  ctx.lineTo(0.18, 0.2);
+  ctx.quadraticCurveTo(0, 0.23, -0.18, 0.2);
+  ctx.closePath();
+  ctx.fillStyle = style.outfit;
+  ctx.fill();
+  ctx.lineWidth = 0.01;
+  ctx.strokeStyle = shade(style.outfit, -0.35);
+  ctx.stroke();
+  ctx.save();
+  ctx.translate(0, -0.25);
+  ctx.scale(0.5, 0.5);
+  upper(ctx, style, pose);
+  ctx.restore();
+  const hand = (hx: number, hy: number) => blob(ctx, hx, hy, 0.035, 0.035, style.color);
+  limb(ctx, -0.18, -0.01, 0.22, pose.armL ?? REST_ARM_L, 0.06, style.outfit, hand);
+  limb(ctx, 0.18, -0.01, 0.22, pose.armR ?? REST_ARM_R, 0.06, style.outfit, hand);
+}
+
+const FRUIT_SHOULDERS: Partial<Record<CharacterDesign, number>> = { banana: 0.11, avocado: 0.17, strawberry: 0.22 };
+
+/** A whole fruit: thin legs and arms with gloves and shoes, cartoon style. */
+function fullFruit(ctx: Ctx, style: CharacterStyle, pose: Pose) {
+  const foot = (fx: number, fy: number) => blob(ctx, fx + 0.03, fy + 0.01, 0.06, 0.032, SHOE);
+  // Narrow fruit get narrower shoulders and hips, so arms stay attached.
+  const shoulder = FRUIT_SHOULDERS[style.design] ?? 0.24;
+  const hip = Math.min(0.1, shoulder * 0.5);
+  limb(ctx, -hip, 0.1, 0.36, pose.legL ?? REST_LEG, 0.026, INK, foot);
+  limb(ctx, hip, 0.1, 0.36, pose.legR ?? REST_LEG, 0.026, INK, foot);
+  const hand = (hx: number, hy: number) => blob(ctx, hx, hy, 0.042, 0.042, GLOVE);
+  // Arms come out from behind the body.
+  limb(ctx, -shoulder, -0.12, 0.26, pose.armL ?? REST_ARM_L, 0.024, INK, hand);
+  limb(ctx, shoulder, -0.12, 0.26, pose.armR ?? REST_ARM_R, 0.024, INK, hand);
+  ctx.save();
+  ctx.translate(0, -0.15);
+  ctx.scale(0.66, 0.66);
+  upper(ctx, style, pose);
+  ctx.restore();
+}
+
 /**
  * Draws a character centred at (cx, cy), `size` pixels tall, in the given pose.
  */
 export function drawCharacter(ctx: Ctx, style: CharacterStyle, pose: Pose, cx: number, cy: number, size: number) {
   ctx.save();
-  ctx.translate(cx, cy + pose.bob * size);
+  ctx.translate(cx + (pose.sway ?? 0) * size, cy + pose.bob * size);
   ctx.scale(style.flip ? -size : size, size);
-  const face = isPerson(style.design) ? person(ctx, style.design, style) : fruit(ctx, style.design, style);
-  eyes(ctx, face, style.expression, pose.blink);
-  mouth(ctx, face, style.expression, pose.mouth);
+  if (style.framing === 'full') {
+    // Lean and squash around the feet, so jumps land and dances sway from the ground.
+    ctx.translate(0, 0.5);
+    ctx.rotate(pose.lean ?? 0);
+    const squash = pose.squash ?? 1;
+    ctx.scale(1 / Math.sqrt(squash), squash);
+    ctx.translate(0, -0.5);
+    if (isPerson(style.design)) fullPerson(ctx, style, pose);
+    else fullFruit(ctx, style, pose);
+  } else {
+    upper(ctx, style, pose);
+  }
   ctx.restore();
 }

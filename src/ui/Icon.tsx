@@ -33,6 +33,14 @@ const paths = {
   ),
   audio: <path d="M3 9.5v-3M5.5 11V5M8 13V3M10.5 11V5M13 9.5v-3" />,
   text: <path d="M3.5 4V3h9v1M8 3v10M6 13h4" />,
+  sparkle: <path d="M8 2.5 9.3 6.7 13.5 8 9.3 9.3 8 13.5 6.7 9.3 2.5 8 6.7 6.7Z" />,
+  scene: (
+    <>
+      <rect x="2.5" y="3" width="11" height="10" rx="1.5" />
+      <path d="m2.5 11 3.5-3.5 2.5 2.5 2-2 3 3" />
+      <circle cx="10.5" cy="5.8" r="1" />
+    </>
+  ),
   character: (
     <>
       <circle cx="8" cy="8" r="5.5" />

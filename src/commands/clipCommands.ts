@@ -20,8 +20,10 @@ import {
   type Id,
   type Project,
   type TextStyle,
+  type SceneDesign,
 } from '../model/types';
-import { designInfo } from '../model/characters';
+import { designInfo, moves, OFF_SCREEN, placeAt } from '../model/characters';
+import { sceneName } from '../model/scenes';
 import type { ClipPlacement, Command } from './commands';
 
 /**
@@ -115,10 +117,25 @@ export function splitClip(project: Project, clipId: Id, frame: number, newId: Id
   if (!clip || frame <= clip.start || frame >= clipEnd(clip)) return null;
   const splitSource = clip.inPoint + (frame - clip.start);
   const right: Clip = { ...clip, id: newId, start: frame, inPoint: splitSource };
+  // A character walking somewhere: the first half ends, and the second starts, where it is at the cut.
+  const path: Command[] = [];
+  if (clip.character && moves(clip.character)) {
+    const at = placeAt(clip.character, clip, frame);
+    const point = { x: at.x, y: at.y };
+    right.character = { ...clip.character, ...point };
+    path.push({
+      type: 'clip/props',
+      label: `Split ${clip.name}`,
+      clipId,
+      before: { character: clip.character },
+      after: { character: { ...clip.character, toX: point.x, toY: point.y } },
+    });
+  }
   return {
     type: 'batch',
     label: `Split ${clip.name}`,
     commands: [
+      ...path,
       {
         type: 'clip/update',
         label: `Split ${clip.name}`,
@@ -313,8 +330,12 @@ export function setCharacter(project: Project, clipId: Id, patch: Partial<Charac
   const clip = project.clips[clipId];
   if (!clip || clip.kind !== 'character' || !clip.character) return null;
   const next: CharacterStyle = { ...clip.character, ...patch };
-  next.x = clamp01(next.x);
-  next.y = clamp01(next.y);
+  const lo = -OFF_SCREEN;
+  const hi = 1 + OFF_SCREEN;
+  next.x = clamp01(next.x, lo, hi);
+  next.y = clamp01(next.y, lo, hi);
+  if (next.toX !== undefined) next.toX = clamp01(next.toX, lo, hi);
+  if (next.toY !== undefined) next.toY = clamp01(next.toY, lo, hi);
   next.size = clamp01(next.size, 0.1, 1);
   next.sensitivity = clamp01(next.sensitivity, 0.5, 2);
   if (JSON.stringify(next) === JSON.stringify(clip.character)) return null;
@@ -327,5 +348,37 @@ export function setCharacter(project: Project, clipId: Id, patch: Partial<Charac
     before: { character: clip.character, ...(renamed ? { name: clip.name } : {}) },
     after: { character: next, ...(renamed ? { name } : {}) },
     mergeKey,
+  };
+}
+
+/** Default length of a drawn background, in seconds. */
+export const SCENE_CLIP_SECONDS = 5;
+
+/** Builds a scene (drawn background) clip; the caller places it with addClip. */
+export function sceneClip(trackId: Id, start: number, length: number, id: Id, design: SceneDesign): Clip {
+  return {
+    id,
+    trackId,
+    kind: 'scene',
+    name: sceneName(design),
+    assetId: null,
+    start,
+    inPoint: 0,
+    outPoint: Math.max(1, Math.round(length)),
+    scene: { design },
+  };
+}
+
+/** Swaps the background a scene clip shows. */
+export function setScene(project: Project, clipId: Id, design: SceneDesign): Command | null {
+  const clip = project.clips[clipId];
+  if (!clip || clip.kind !== 'scene' || clip.scene?.design === design) return null;
+  const name = sceneName(design);
+  return {
+    type: 'clip/props',
+    label: `Change background to ${name}`,
+    clipId,
+    before: { scene: clip.scene ?? null, name: clip.name },
+    after: { scene: { design }, name },
   };
 }

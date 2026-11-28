@@ -1,6 +1,7 @@
 import { gradeOf, isNeutralGrade, textStyleOf, type Clip, type MediaAsset, type Project } from '../model/types';
 import { slateCard, textCard } from './cards';
 import { characterFrame } from './characterFrames';
+import { sceneCanvas } from './sceneArt';
 import type { DrawItem, TextureSource } from './renderer';
 import { activeLayers, transitionLook } from './scene';
 
@@ -39,6 +40,14 @@ export function buildDrawItems(
     if (clip.kind === 'character') {
       const canvas = characterFrame(project, clip, frame, width, height);
       if (canvas) items.push({ key: `character:${clip.id}:${width}x${height}`, source: canvas, width, height, dynamic: true, look });
+      continue;
+    }
+    if (clip.kind === 'scene') {
+      const design = clip.scene?.design ?? 'studio';
+      const canvas = sceneCanvas(design, width, height);
+      const clipGrade = gradeOf(clip);
+      const grade = original || isNeutralGrade(clipGrade) ? undefined : clipGrade;
+      if (canvas) items.push({ key: `scene:${design}:${width}x${height}`, source: canvas, width, height, dynamic: false, grade, look });
       continue;
     }
     if (clip.kind === 'text') {

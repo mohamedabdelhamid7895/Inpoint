@@ -10,12 +10,22 @@ export type Id = string;
 
 export type MediaKind = 'video' | 'audio' | 'image';
 export type TrackKind = 'video' | 'audio' | 'text';
-/** Characters are drawn over the picture, so they share the overlay (T) tracks with titles. */
-export type ClipKind = TrackKind | 'character';
+/**
+ * Characters are drawn over the picture, so they share the overlay (T) tracks with titles.
+ * Scenes are drawn backgrounds that stand in for footage, so they go on video tracks.
+ */
+export type ClipKind = TrackKind | 'character' | 'scene';
 
 /** Which clip kinds a track can hold. */
 export const trackAccepts = (trackKind: TrackKind, clipKind: ClipKind): boolean =>
-  trackKind === clipKind || (trackKind === 'text' && clipKind === 'character');
+  trackKind === clipKind || (trackKind === 'text' && clipKind === 'character') || (trackKind === 'video' && clipKind === 'scene');
+
+/** Frame shapes a project can have. */
+export const PROJECT_FORMATS = [
+  { id: 'landscape', label: '16:9', description: 'YouTube, landscape', width: 1920, height: 1080 },
+  { id: 'vertical', label: '9:16', description: 'TikTok, Reels, Shorts', width: 1080, height: 1920 },
+  { id: 'square', label: '1:1', description: 'Square posts', width: 1080, height: 1080 },
+] as const;
 
 export interface MediaAsset {
   id: Id;
@@ -57,6 +67,14 @@ export interface Clip {
   transitionIn?: Transition;
   /** Look, place and voice of a character clip. */
   character?: CharacterStyle;
+  /** Which drawn background a scene clip shows. */
+  scene?: SceneStyle;
+}
+
+export type SceneDesign = 'studio' | 'kitchen' | 'street' | 'park' | 'room' | 'beach' | 'stage' | 'night';
+
+export interface SceneStyle {
+  design: SceneDesign;
 }
 
 export type CharacterDesign =
@@ -74,6 +92,9 @@ export type CharacterDesign =
 
 export type Expression = 'happy' | 'neutral' | 'surprised' | 'sad' | 'angry';
 
+/** What a full-body character does during its clip. */
+export type CharacterAction = 'idle' | 'walk' | 'wave' | 'point' | 'jump' | 'dance' | 'cheer';
+
 export interface CharacterStyle {
   design: CharacterDesign;
   /** Body colour for fruit, skin tone for people. */
@@ -86,13 +107,20 @@ export interface CharacterStyle {
   /** Centre of the character, as fractions of the frame (0–1). */
   x: number;
   y: number;
-  /** Height as a fraction of the frame height. */
+  /** Height as a fraction of the frame's short side. */
   size: number;
   flip: boolean;
   /** The audio clip that moves the mouth: a clip id, 'auto' (loudest audio under it) or 'none'. */
   voice: Id | 'auto' | 'none';
   /** How easily the mouth opens, 0.5–2. */
   sensitivity: number;
+  /** Head and shoulders, or the whole body with arms and legs. Missing means bust (older projects). */
+  framing?: 'bust' | 'full';
+  /** What a full-body character does. Missing means idle. */
+  action?: CharacterAction;
+  /** Where it ends up by the end of the clip (walks there); missing means it stays at x, y. */
+  toX?: number;
+  toY?: number;
 }
 
 export interface ColorGrade {

@@ -25,7 +25,10 @@ An open-source video editor that runs entirely in the browser. The timeline, ren
 - Keyboard editing: nudge clips by a frame or a second, move them between tracks, trim to the playhead
 - Export to MP4: 1080p or 720p, H.264 video with the mixed sound of every clip (AAC, or Opus where the browser has no AAC encoder), with progress, time left and cancel. Frames are decoded exactly and drawn by the same renderer as the preview, so the file matches what you saw. Runs entirely in the browser
 - AI voiceover (microphone button in Media): type a script and get a voiceover clip at the playhead, either free and private with the open-source Kokoro model running in your browser (English), or with ElevenLabs voices using your own API key (Arabic and many other languages). If every audio track is busy at the playhead, a new one is added
-- Talking characters (smiley button in the timeline, or ⇧C): 11 original cartoon characters, 5 people (including one in a hijab) and 6 fruit, drawn in code. Each one moves its mouth with a voice on the timeline, blinks and breathes, and has moods, colours, skin tones, size, position and a mirror option. It follows the voiceover under the playhead and lasts as long as it. Lip-sync reads the sound's loudness frame by frame, so it is free, private, works with any language, and the export matches the preview
+- Talking characters (smiley button in the timeline, or ⇧C): 11 original cartoon characters, 5 people (including one in a hijab) and 6 fruit, drawn in code. Full body or close-up. Full-body characters stand, walk, wave, point, jump, dance or cheer, and can move across the frame during a clip (one click to walk in from the left or right; splitting a walk keeps it continuous). Each one moves its mouth with a voice on the timeline, blinks and breathes, and has moods, colours, skin tones, size, position and a mirror option. It follows the voiceover under the playhead and lasts as long as it. Lip-sync reads the sound's loudness frame by frame, so it is free, private, works with any language, and the export matches the preview
+- Drawn backgrounds (picture button, or ⇧B): kitchen, street, park, living room, beach, stage, night city and studio, drawn in code to fit any frame shape, with colour presets
+- Vertical and square video: pick 16:9, 9:16 (TikTok, Reels, Shorts) or 1:1 in the inspector when nothing is selected; export sizes follow the shape
+- AI video (sparkle button in Media): describe a clip, with dialogue in quotes, and get a realistic video from Google's Gemini Omni Flash or Kling 4.0 Flash on fal.ai, using your own API key. Optionally start from an image in your library to keep a character consistent. Prompt starters for talking-fruit and talking-object videos. The clip lands at the playhead
 - Rebindable shortcuts (press ? or the keyboard button): switch to the Premiere Pro or Final Cut Pro keymap in one step, or change any action by pressing new keys, with conflict warnings; shortcuts work with any keyboard layout, Arabic included
 - Timeline zoom, ruler scrubbing and frame-accurate playhead navigation
 - Keyboard shortcuts through a keymap system that is ready for Premiere Pro and Final Cut Pro keymaps
@@ -43,6 +46,7 @@ These are the Inpoint defaults. Press **?** in the editor to see them all, switc
 | Add text at playhead | T |
 | Add a crossfade at the nearest cut | ⇧T |
 | Add a talking character at playhead | ⇧C |
+| Add a drawn background at playhead | ⇧B |
 | Split at playhead | S |
 | Delete selected clips | Delete or Backspace |
 | Ripple delete (close the gap) | ⇧Delete |
@@ -75,6 +79,8 @@ UI panels ──commands──▶ Command bus (undo/redo history) ──apply─
 - **Engine** (`src/engine`): `activeLayers` finds what's on screen at a frame; `MediaPool` keeps one media element per clip and seeks or drift-corrects it against the playhead; `Renderer` draws the layers as textured quads in WebGL2, with one fragment shader for the colour grade and the transition (opacity, brightness, wipe edge), and a vertex offset and scale for slides and zooms. Export calls the same code through the shared `buildDrawItems`.
 - **Export** (`src/export`): decodes source frames exactly with WebCodecs (via [Mediabunny](https://mediabunny.dev)), renders each frame with the preview's renderer, mixes sound in an `OfflineAudioContext`, and writes an MP4. It loads only when you export, so the editor itself stays small (about 96 kB gzipped).
 - **Characters** (`src/engine/characterArt.ts`, `characterFrames.ts`, `lipSync.ts`): characters are Canvas 2D paths in a unit box, drawn per frame into a canvas the renderer uploads like any other layer. Each audio file is decoded once into a per-frame loudness envelope (RMS, normalised to its loud parts, fast attack and slower release); the mouth opens with the envelope of the linked clip. Blinks come from a hash of the clip id, so every frame is deterministic and export needs no special path beyond loading the envelopes first.
+- **Animation** (`characterFrames.ts`, `sceneArt.ts`): full-body characters are a rubber-hose rig: each arm and leg is a curved stroke from a joint, posed per frame by the action (walk cycles, waves, jumps with squash, dances), all from the frame number, so preview and export match. Moving characters interpolate from a start to an end point over the clip; a split hands the midpoint to both halves. Backgrounds are drawn once per frame size and cached.
+- **AI video** (`src/aivideo`): Gemini Omni Flash through the Gemini Interactions API (one request, video returned inline) and fal.ai's queue (submit, poll, download) for Kling 4.0 Flash or any fal video model. Calls go from the browser with the user's key.
 - **Voiceover** (`src/voiceover`): Kokoro runs in a Web Worker, loaded from a CDN on first use (pinned to kokoro-js 1.2.1; the ~90 MB model is cached by the browser); ElevenLabs is called straight from the browser with the user's key. Results become normal imported audio.
 - **Persistence** (`src/persistence`): debounced autosave of the project JSON and the imported files to IndexedDB, restored on load.
 - **Store** (`src/store`): a small Zustand store; the UI only changes the project through `dispatch`.
@@ -87,7 +93,7 @@ UI panels ──commands──▶ Command bus (undo/redo history) ──apply─
 2. ✅ Timeline: import, trim handles, moving clips between tracks, ripple delete, keyboard editing
 3. ✅ Preview engine: WebGL2 renderer, playback clock, audio sync, text layer, autosave
 4. ✅ Transitions, colour grading and presets
-5. ✅ Rebindable shortcuts with Premiere Pro and Final Cut Pro keymaps, WebCodecs export to MP4, AI voiceover (Kokoro in the browser, ElevenLabs with your own key), talking characters with lip-sync
+5. ✅ Rebindable shortcuts with Premiere Pro and Final Cut Pro keymaps, WebCodecs export to MP4, AI voiceover (Kokoro in the browser, ElevenLabs with your own key), talking characters with lip-sync, full-body animation, drawn backgrounds, vertical video, AI video generation
 6. Performance and accessibility pass, demo video, launch
 
 Browser support: Chrome and Edge first, Safari 26+ supported. Export needs WebCodecs with an H.264 encoder.

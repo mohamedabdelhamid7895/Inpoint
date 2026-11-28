@@ -1,5 +1,5 @@
 import { sortClipIds } from '../model/timeline';
-import type { CharacterStyle, Clip, ColorGrade, Id, Project, TextStyle, Track, Transition } from '../model/types';
+import type { CharacterStyle, Clip, ColorGrade, Id, Project, SceneStyle, TextStyle, Track, Transition } from '../model/types';
 
 /**
  * Every change to a project is a Command: plain, serializable data that knows how to
@@ -41,13 +41,20 @@ export type Command =
       mergeKey?: string;
     }
   | { type: 'track/add'; label: string; track: Track; index: number }
+  | { type: 'project/format'; label: string; before: FrameSize; after: FrameSize }
   | { type: 'batch'; label: string; commands: Command[] };
+
+export interface FrameSize {
+  width: number;
+  height: number;
+}
 
 /** Clip properties set by the colour and transition controls; null removes one. */
 export interface ClipProps {
   grade?: ColorGrade | null;
   transitionIn?: Transition | null;
   character?: CharacterStyle | null;
+  scene?: SceneStyle | null;
   /** The clip's label on the timeline. */
   name?: string;
 }
@@ -67,6 +74,10 @@ function withProps(project: Project, clipId: Id, props: ClipProps): Project {
   if ('character' in props) {
     if (props.character) next.character = props.character;
     else delete next.character;
+  }
+  if ('scene' in props) {
+    if (props.scene) next.scene = props.scene;
+    else delete next.scene;
   }
   if (props.name !== undefined) next.name = props.name;
   return { ...project, clips: { ...project.clips, [clipId]: next } };
@@ -132,6 +143,8 @@ export function applyCommand(project: Project, command: Command): Project {
       tracks.splice(command.index, 0, { ...command.track, clipIds: [] });
       return { ...project, tracks };
     }
+    case 'project/format':
+      return { ...project, ...command.after };
     case 'batch':
       return command.commands.reduce(applyCommand, project);
   }
@@ -151,6 +164,8 @@ export function revertCommand(project: Project, command: Command): Project {
       return withProps(project, command.clipId, command.before);
     case 'track/add':
       return { ...project, tracks: project.tracks.filter((t) => t.id !== command.track.id) };
+    case 'project/format':
+      return { ...project, ...command.before };
     case 'batch':
       return [...command.commands].reverse().reduce(revertCommand, project);
   }

@@ -35,7 +35,7 @@ describe('characters on the timeline', () => {
     const command = setCharacter(project, 'ch', { ...withDesign(project.clips.ch.character!, 'mona'), size: 4, x: -1 })!;
     const next = applyCommand(project, command);
     expect(next.clips.ch.name).toBe('Mona');
-    expect(next.clips.ch.character).toMatchObject({ design: 'mona', size: 1, x: 0 });
+    expect(next.clips.ch.character).toMatchObject({ design: 'mona', size: 1, x: -0.35 });
     expect(setCharacter(next, 'ch', { size: 1 })).toBeNull();
     expect(setCharacter(next, 'title', { size: 1 })).toBeNull();
   });

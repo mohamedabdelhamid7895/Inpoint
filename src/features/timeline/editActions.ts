@@ -1,10 +1,10 @@
-import { addClip, CHARACTER_CLIP_SECONDS, characterClip, moveClip, removeClips, rippleDelete, setTransition, splitClip, textClip, trimEdgeTo } from '../../commands/clipCommands';
+import { addClip, CHARACTER_CLIP_SECONDS, characterClip, SCENE_CLIP_SECONDS, sceneClip, moveClip, removeClips, rippleDelete, setTransition, splitClip, textClip, trimEdgeTo } from '../../commands/clipCommands';
 import { defaultCharacterStyle } from '../../model/characters';
 import { newTrackCommand } from '../library/libraryActions';
 import { previousAdjacent } from '../../engine/scene';
 import { applyCommand, type Command } from '../../commands/commands';
 import { adjacentTrack, clipAt, firstFreeStart, overlapsOnTrack } from '../../model/timeline';
-import { clipEnd, type CharacterDesign, type Clip, type Id, type Project } from '../../model/types';
+import { clipEnd, type CharacterDesign, type Clip, type Id, type Project, type SceneDesign } from '../../model/types';
 import { useEditor } from '../../store/editorStore';
 import { createId } from '../../utils/id';
 
@@ -181,6 +181,32 @@ export function addCharacterAtPlayhead(design: CharacterDesign = 'sam'): boolean
     const withTrack = applyCommand(project, addTrack);
     const add = addClip(withTrack, characterClip(addTrack.track.id, playhead, length, id, style));
     ok = Boolean(add) && dispatch({ type: 'batch', label: 'Add character', commands: [addTrack, add!] });
+  }
+  if (ok) select([id]);
+  return ok;
+}
+
+/**
+ * Adds a drawn background at the playhead on the lowest video track that is free there (or
+ * a new one under it). It lasts as long as the characters on screen, or 5 seconds.
+ */
+export function addSceneAtPlayhead(design: SceneDesign = 'kitchen'): boolean {
+  const { project, playhead, dispatch, select } = useEditor.getState();
+  const characters = Object.values(project.clips).filter((c) => c.kind === 'character' && c.start <= playhead && playhead < clipEnd(c));
+  const until = Math.max(0, ...characters.map(clipEnd));
+  const length = until > playhead ? until - playhead : SCENE_CLIP_SECONDS * project.fps;
+  const id = createId('scene');
+  const videoTracks = project.tracks.filter((t) => t.kind === 'video').reverse();
+  const free = videoTracks.find((t) => !overlapsOnTrack(project, t.id, playhead, playhead + length));
+  let ok: boolean;
+  if (free) {
+    const add = addClip(project, sceneClip(free.id, playhead, length, id, design));
+    ok = Boolean(add) && dispatch(add!);
+  } else {
+    const addTrack = newTrackCommand(project, 'video');
+    const withTrack = applyCommand(project, addTrack);
+    const add = addClip(withTrack, sceneClip(addTrack.track.id, playhead, length, id, design));
+    ok = Boolean(add) && dispatch({ type: 'batch', label: 'Add background', commands: [addTrack, add!] });
   }
   if (ok) select([id]);
   return ok;

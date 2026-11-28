@@ -19,12 +19,13 @@ interface TimelineProps {
   onAddText: () => void;
   onAddTransition: () => void;
   onAddCharacter: () => void;
+  onAddScene: () => void;
   shortcutFor: (
-    action: 'timeline.split' | 'edit.delete' | 'timeline.zoomIn' | 'timeline.zoomOut' | 'clip.addText' | 'clip.addTransition' | 'clip.addCharacter',
+    action: 'timeline.split' | 'edit.delete' | 'timeline.zoomIn' | 'timeline.zoomOut' | 'clip.addText' | 'clip.addTransition' | 'clip.addCharacter' | 'clip.addScene',
   ) => string;
 }
 
-export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, onAddCharacter, shortcutFor }: TimelineProps) {
+export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, onAddCharacter, onAddScene, shortcutFor }: TimelineProps) {
   const project = useEditor((s) => s.project);
   const playhead = useEditor((s) => s.playhead);
   const pxPerSecond = useEditor((s) => s.pxPerSecond);
@@ -156,6 +157,14 @@ export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, onAddC
           shortcut={shortcutFor('clip.addCharacter')}
           title={`Add a character that talks with the voice under the playhead (${shortcutFor('clip.addCharacter')})`}
           onClick={onAddCharacter}
+        />
+        <Button
+          variant="ghost"
+          icon="scene"
+          aria-label="Add background"
+          shortcut={shortcutFor('clip.addScene')}
+          title={`Add a drawn background: kitchen, street, park and more (${shortcutFor('clip.addScene')})`}
+          onClick={onAddScene}
         />
         <Button
           variant="ghost"

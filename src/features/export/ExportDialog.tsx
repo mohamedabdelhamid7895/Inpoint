@@ -1,3 +1,4 @@
+import { exportSize } from '../../export/size';
 import { useEffect, useRef, useState } from 'react';
 import type { ExportQuality } from '../../export/exportVideo';
 import { framesToTimecode } from '../../model/time';
@@ -8,11 +9,12 @@ import { Dialog } from '../../ui/Dialog';
 import styles from './ExportDialog.module.css';
 
 const RESOLUTIONS = [
-  { id: '1080p', label: '1080p (1920 × 1080)', width: 1920, height: 1080 },
-  { id: '720p', label: '720p (1280 × 720)', width: 1280, height: 720 },
+  { id: '1080p', name: '1080p', short: 1080 },
+  { id: '720p', name: '720p', short: 720 },
 ] as const;
 
 type ResolutionId = (typeof RESOLUTIONS)[number]['id'];
+
 
 type Status =
   | { state: 'idle' }
@@ -46,7 +48,7 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
   }, [status]);
 
   const start = async () => {
-    const { width, height } = RESOLUTIONS.find((r) => r.id === resolution)!;
+    const { width, height } = exportSize(project.width, project.height, RESOLUTIONS.find((r) => r.id === resolution)!.short);
     useEditor.getState().setPlaying(false);
     const controller = new AbortController();
     abort.current = controller;
@@ -157,7 +159,7 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
             <select className={`${styles.select} type-body`} value={resolution} onChange={(e) => setResolution(e.target.value as ResolutionId)}>
               {RESOLUTIONS.map((r) => (
                 <option key={r.id} value={r.id}>
-                  {r.label}
+                  {`${r.name} (${exportSize(project.width, project.height, r.short).width} × ${exportSize(project.width, project.height, r.short).height})`}
                 </option>
               ))}
             </select>
