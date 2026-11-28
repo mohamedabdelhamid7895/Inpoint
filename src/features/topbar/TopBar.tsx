@@ -28,7 +28,7 @@ export function TopBar({ theme, onToggleTheme, onOpenShortcuts, onExport }: TopB
           <rect width="20" height="20" rx="4" fill="var(--brand)" />
           <path d="M8 5H6v10h2M12 5v10" stroke="var(--on-brand)" strokeWidth="2" fill="none" />
         </svg>
-        <span className="type-heading">Inpoint</span>
+        <h1 className={`type-heading ${styles.title}`}>Inpoint</h1>
         <span className={`${styles.divider} type-body`} aria-hidden="true">
           /
         </span>

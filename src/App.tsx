@@ -101,14 +101,17 @@ export default function App() {
         onOpenShortcuts={() => setShortcutsOpen(true)}
         onExport={() => setExportOpen(true)}
       />
-      <MediaLibrary importShortcut={shortcutFor('media.import')} onVoiceover={() => setVoiceoverOpen(true)} onAiVideo={() => setAiVideoOpen(true)} />
-      <PreviewPanel />
-      <Inspector />
+      {/* The editing area; display: contents keeps the panels in the app's grid. */}
+      <main className={styles.workspace}>
+        <MediaLibrary importShortcut={shortcutFor('media.import')} onVoiceover={() => setVoiceoverOpen(true)} onAiVideo={() => setAiVideoOpen(true)} />
+        <PreviewPanel />
+        <Inspector />
+        <Timeline onSplit={splitAtPlayhead} onDelete={deleteSelection} onAddText={addTextAtPlayhead} onAddTransition={addTransitionAtCut} onAddCharacter={() => addCharacterAtPlayhead()} onAddScene={() => addSceneAtPlayhead()} shortcutFor={shortcutFor} />
+      </main>
       <ShortcutsDialog open={shortcutsOpen} onClose={() => setShortcutsOpen(false)} />
       <ExportDialog open={exportOpen} onClose={() => setExportOpen(false)} />
       <VoiceoverDialog open={voiceoverOpen} onClose={() => setVoiceoverOpen(false)} />
       <AiVideoDialog open={aiVideoOpen} onClose={() => setAiVideoOpen(false)} />
-      <Timeline onSplit={splitAtPlayhead} onDelete={deleteSelection} onAddText={addTextAtPlayhead} onAddTransition={addTransitionAtCut} onAddCharacter={() => addCharacterAtPlayhead()} onAddScene={() => addSceneAtPlayhead()} shortcutFor={shortcutFor} />
     </div>
   );
 }

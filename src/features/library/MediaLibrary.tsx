@@ -115,6 +115,9 @@ export function MediaLibrary({ importShortcut, onVoiceover, onAiVideo }: { impor
           )}
         </div>
 
+        <span id="media-item-hint" className="visually-hidden">
+          Press Enter to add to the timeline, or drag it there.
+        </span>
         {visible.length === 0 ? (
           <p className={`type-body ${styles.empty}`}>
             {query ? 'No media matches your search.' : 'Drop video, audio or images here, or use Import.'}
@@ -127,7 +130,7 @@ export function MediaLibrary({ importShortcut, onVoiceover, onAiVideo }: { impor
                   type="button"
                   className={styles.item}
                   draggable
-                  aria-label={`${asset.name}, ${asset.kind}, ${duration(asset)}. Press Enter to add to the timeline.`}
+                  aria-describedby="media-item-hint"
                   title="Drag to the timeline, or double-click to add at the end"
                   onDragStart={(e) => {
                     e.dataTransfer.setData(ASSET_DRAG_TYPE, asset.id);
@@ -151,6 +154,7 @@ export function MediaLibrary({ importShortcut, onVoiceover, onAiVideo }: { impor
                   <span className={styles.meta}>
                     <span className="type-body">{asset.name}</span>
                     <span className={`type-timecode ${styles.muted}`}>{duration(asset)}</span>
+                    <span className="visually-hidden">, {asset.kind}</span>
                   </span>
                 </button>
               </li>

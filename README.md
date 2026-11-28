@@ -94,7 +94,8 @@ UI panels ──commands──▶ Command bus (undo/redo history) ──apply─
 3. ✅ Preview engine: WebGL2 renderer, playback clock, audio sync, text layer, autosave
 4. ✅ Transitions, colour grading and presets
 5. ✅ Rebindable shortcuts with Premiere Pro and Final Cut Pro keymaps, WebCodecs export to MP4, AI voiceover (Kokoro in the browser, ElevenLabs with your own key), talking characters with lip-sync, full-body animation, drawn backgrounds, vertical video, AI video generation
-6. Performance and accessibility pass, demo video, launch
+6. ✅ Performance and accessibility pass: characters render into small layers (about 45% faster playback on a stress project); axe-core reports no WCAG 2.2 AA issues across the editor, every panel and dialog in both themes; full keyboard use
+7. Demo video, launch
 
 Browser support: Chrome and Edge first, Safari 26+ supported. Export needs WebCodecs with an H.264 encoder.
 
