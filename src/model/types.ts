@@ -134,6 +134,25 @@ export interface PhotoFace {
   feature: number;
   /** Draw cartoon eyes (fruit, objects) or keep the photo's own eyes (people). */
   cartoonEyes: boolean;
+  /**
+   * 'person': the picture is just the head, cut out as an oval, drawn on a body with the real
+   * mouth opening as they talk. 'object' (or missing): the whole picture is the character.
+   */
+  kind?: 'object' | 'person';
+  /** People: the skin tone picked from the photo, for the neck and hands. */
+  skin?: string;
+  /** People: the original picture and settings, so the face can be changed again. */
+  source?: PhotoSource;
+}
+
+export interface PhotoSource {
+  assetId: Id;
+  eyes: { x: number; y: number };
+  mouth: { x: number; y: number };
+  /** How much of the head to keep, 1 = face and hair. */
+  head: number;
+  removeBackground: boolean;
+  tolerance: number;
 }
 
 /** A photo character saved in the project, to add again from the People panel. */

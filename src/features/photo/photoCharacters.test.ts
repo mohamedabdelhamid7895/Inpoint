@@ -53,3 +53,22 @@ describe('character names', () => {
     expect(sam.clips[id].name).toBe('Sam');
   });
 });
+
+describe('people from photos', () => {
+  it('keep just the head: an oval from above the hair to below the chin', async () => {
+    const { headOval } = await import('../../media/cutout');
+    // Eyes at y 400, mouth at y 500 in a 1000 × 1000 picture: 100px apart.
+    const o = headOval(1000, 1000, { x: 0.5, y: 0.4 }, { x: 0.5, y: 0.5 });
+    expect(o.cx).toBe(500);
+    expect(o.cy - o.ry).toBeCloseTo(215); // top of the hair
+    expect(o.cy + o.ry).toBeCloseTo(595); // chin
+    expect(o.rx).toBeCloseTo(138);
+    // "How much of the head" grows the oval around the face.
+    expect(headOval(1000, 1000, { x: 0.5, y: 0.4 }, { x: 0.5, y: 0.5 }, 1.2).rx).toBeGreaterThan(o.rx);
+  });
+
+  it('get their skin tone for the neck and hands', () => {
+    const person = { ...face, kind: 'person' as const, cartoonEyes: false, skin: '#c98d63' };
+    expect(photoCharacterStyle(person, 'full')).toMatchObject({ design: 'photo', color: '#c98d63', framing: 'full' });
+  });
+});

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { saveCustomCharacter, setCharacter } from '../../commands/clipCommands';
-import { canvasFile, pictureCanvas, processPicture } from '../../media/cutout';
+import { canvasFile, headCutout, headOval, pictureCanvas, processPicture, skinTone } from '../../media/cutout';
 import { importFiles } from '../../media/importMedia';
 import { mediaFile } from '../../media/mediaRegistry';
 import { photoCharacterStyle } from '../../model/characters';
@@ -26,6 +26,8 @@ export function PhotoCharacterDialog() {
   const editing = clipId ? project.clips[clipId]?.character?.photo : undefined;
   const images = Object.values(project.assets).filter((a) => a.kind === 'image' && mediaFile(a.id));
 
+  const [kind, setKind] = useState<'person' | 'object'>('person');
+  const [head, setHead] = useState(1);
   const [assetId, setAssetId] = useState('');
   const [remove, setRemove] = useState(true);
   const [tolerance, setTolerance] = useState(30);
@@ -51,10 +53,14 @@ export function PhotoCharacterDialog() {
     setOpenedFor(openKey);
     if (openKey) {
       const character = clipId ? project.clips[clipId] : undefined;
-      setAssetId(editing?.assetId ?? images[images.length - 1]?.id ?? '');
-      setRemove(!editing);
-      setEyes(editing?.eyes ?? { x: 0.5, y: 0.38 });
-      setMouth(editing?.mouth ?? { x: 0.5, y: 0.6 });
+      const source = editing?.source;
+      setKind(editing ? (editing.kind ?? 'object') : 'person');
+      setHead(source?.head ?? 1);
+      setAssetId(source?.assetId ?? editing?.assetId ?? images[images.length - 1]?.id ?? '');
+      setRemove(source ? source.removeBackground : !editing);
+      setTolerance(source?.tolerance ?? 30);
+      setEyes(source?.eyes ?? editing?.eyes ?? { x: 0.5, y: 0.38 });
+      setMouth(source?.mouth ?? editing?.mouth ?? { x: 0.5, y: 0.6 });
       setFeature(editing?.feature ?? 0.07);
       setCartoonEyes(editing?.cartoonEyes ?? true);
       setLimbs(character?.character?.framing !== 'bust');
@@ -107,7 +113,7 @@ export function PhotoCharacterDialog() {
     useEditor.getState().addAssets(result.assets);
     if (result.assets[0]) {
       setAssetId(result.assets[0].id);
-      setRemove(true);
+      setRemove(kind === 'object');
       if (!name) setName(files[0].name.replace(/\.[^.]+$/, ''));
     } else setError(result.errors[0] ?? 'That file isn’t a picture Inpoint can open.');
   };
@@ -148,21 +154,35 @@ export function PhotoCharacterDialog() {
     setError('');
     try {
       const label = name.trim() || 'My character';
-      // The picture as shown (cut out and trimmed) is what the character uses.
-      let pictureId = assetId;
-      const unchanged = editing && editing.assetId === assetId && !remove;
-      if (!unchanged) {
-        const file = await canvasFile(picture, `${label}.png`);
-        const result = await importFiles([file], project.fps);
+      const store = async (canvas: HTMLCanvasElement) => {
+        const result = await importFiles([await canvasFile(canvas, `${label}.png`)], project.fps);
         if (!result.assets[0]) throw new Error(result.errors[0] ?? 'The picture couldn’t be saved.');
         useEditor.getState().addAssets(result.assets);
-        pictureId = result.assets[0].id;
+        return result.assets[0].id;
+      };
+      let photo: PhotoFace;
+      if (kind === 'person') {
+        // Just the head, cut out as an oval; the rest of the picture is left behind.
+        const cut = headCutout(picture, eyes, mouth, head);
+        photo = {
+          assetId: await store(cut.canvas),
+          eyes: cut.eyes,
+          mouth: cut.mouth,
+          feature,
+          cartoonEyes: false,
+          kind: 'person',
+          skin: skinTone(picture, eyes, mouth),
+          source: { assetId, eyes, mouth, head, removeBackground: remove, tolerance },
+        };
+      } else {
+        // The picture as shown (cut out and trimmed) is what the character uses.
+        const unchanged = editing && editing.assetId === assetId && !remove;
+        photo = { assetId: unchanged ? assetId : await store(picture), eyes, mouth, feature, cartoonEyes, kind: 'object' };
       }
-      const photo: PhotoFace = { assetId: pictureId, eyes, mouth, feature, cartoonEyes };
       const framing = limbs ? 'full' : 'bust';
       const { dispatch } = useEditor.getState();
       if (clipId) {
-        const command = setCharacter(useEditor.getState().project, clipId, { photo, framing });
+        const command = setCharacter(useEditor.getState().project, clipId, photo.skin ? { photo, framing, color: photo.skin } : { photo, framing });
         if (command) dispatch(command);
       } else {
         dispatch(saveCustomCharacter(useEditor.getState().project, { id: createId('custom'), name: label, photo, framing }));
@@ -213,7 +233,8 @@ export function PhotoCharacterDialog() {
           {picture ? (
             <div className={styles.pictureWrap}>
               <canvas ref={shown} className={styles.picture} role="img" aria-label="Your picture, with the background removed" />
-              {cartoonEyes && (
+              {kind === 'person' && picture && <HeadOval picture={picture} eyes={eyes} mouth={mouth} scale={head} />}
+              {kind === 'object' && cartoonEyes && (
                 <span
                   className={styles.featureRing}
                   style={{ left: pct(eyes.x), top: pct(eyes.y), width: pct(feature * 4.6), aspectRatio: '2.3 / 1' }}
@@ -229,6 +250,28 @@ export function PhotoCharacterDialog() {
         </div>
 
         <div className={styles.form}>
+          <div className={styles.segmented} role="radiogroup" aria-label="What is in the picture">
+            {(
+              [
+                ['person', 'A person'],
+                ['object', 'A fruit or object'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={kind === value}
+                className={styles.segment}
+                onClick={() => {
+                  setKind(value);
+                  setRemove(value === 'object');
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className={styles.row}>
             <label className={styles.field} style={{ flex: 1 }}>
               <span className="type-label">Picture</span>
@@ -259,24 +302,39 @@ export function PhotoCharacterDialog() {
               <input type="range" min={5} max={80} value={tolerance} className={styles.range} aria-labelledby={`${ids}-tol`} onChange={(e) => setTolerance(Number(e.target.value))} />
             </label>
           )}
-          <p className={`type-caption ${styles.muted}`}>Works best on a plain wall, table or studio background. Drag the Eyes and Mouth markers onto the face.</p>
-
-          <label className={styles.field}>
-            <span className="type-label" id={`${ids}-size`}>
-              Face size <span className={styles.value}>{Math.round(feature * 100)}</span>
-            </span>
-            <input type="range" min={0.03} max={0.16} step={0.005} value={feature} className={styles.range} aria-labelledby={`${ids}-size`} onChange={(e) => setFeature(Number(e.target.value))} />
-          </label>
+          {kind === 'person' ? (
+            <>
+              <p className={`type-caption ${styles.muted}`}>
+                Drag Eyes between the eyes and Mouth onto the lips. Only the head inside the dotted oval is kept; it goes on a drawn body and its mouth moves as it talks.
+              </p>
+              <label className={styles.field}>
+                <span className="type-label" id={`${ids}-head`}>
+                  How much of the head <span className={styles.value}>{Math.round(head * 100)}%</span>
+                </span>
+                <input type="range" min={0.8} max={1.4} step={0.02} value={head} className={styles.range} aria-labelledby={`${ids}-head`} onChange={(e) => setHead(Number(e.target.value))} />
+              </label>
+            </>
+          ) : (
+            <>
+              <p className={`type-caption ${styles.muted}`}>Works best on a plain wall, table or studio background. Drag the Eyes and Mouth markers onto the face.</p>
+              <label className={styles.field}>
+                <span className="type-label" id={`${ids}-size`}>
+                  Face size <span className={styles.value}>{Math.round(feature * 100)}</span>
+                </span>
+                <input type="range" min={0.03} max={0.16} step={0.005} value={feature} className={styles.range} aria-labelledby={`${ids}-size`} onChange={(e) => setFeature(Number(e.target.value))} />
+              </label>
+              <label className={styles.switchRow}>
+                <span className="type-body">
+                  Cartoon eyes
+                  <span className={`type-caption ${styles.hint}`}>Big drawn eyes that blink.</span>
+                </span>
+                <input type="checkbox" role="switch" className={styles.switch} checked={cartoonEyes} onChange={(e) => setCartoonEyes(e.target.checked)} />
+              </label>
+            </>
+          )}
           <label className={styles.switchRow}>
             <span className="type-body">
-              Cartoon eyes
-              <span className={`type-caption ${styles.hint}`}>Off for a person’s photo: their own eyes stay.</span>
-            </span>
-            <input type="checkbox" role="switch" className={styles.switch} checked={cartoonEyes} onChange={(e) => setCartoonEyes(e.target.checked)} />
-          </label>
-          <label className={styles.switchRow}>
-            <span className="type-body">
-              Arms and legs
+              {kind === 'person' ? 'Whole body' : 'Arms and legs'}
               <span className={`type-caption ${styles.hint}`}>So it can walk, wave and dance.</span>
             </span>
             <input type="checkbox" role="switch" className={styles.switch} checked={limbs} onChange={(e) => setLimbs(e.target.checked)} />
@@ -284,7 +342,7 @@ export function PhotoCharacterDialog() {
           {!clipId && (
             <label className={styles.field}>
               <span className="type-label">Name</span>
-              <input className={`${styles.input} type-body`} value={name} placeholder="Tomato Tom" onChange={(e) => setName(e.target.value)} />
+              <input className={`${styles.input} type-body`} value={name} placeholder={kind === 'person' ? 'Ahmed' : 'Tomato Tom'} onChange={(e) => setName(e.target.value)} />
             </label>
           )}
           {error && (
@@ -295,5 +353,22 @@ export function PhotoCharacterDialog() {
         </div>
       </div>
     </Dialog>
+  );
+}
+
+/** The dotted oval showing which part of a person's picture becomes the character's head. */
+function HeadOval({ picture, eyes, mouth, scale }: { picture: HTMLCanvasElement; eyes: Point; mouth: Point; scale: number }) {
+  const o = headOval(picture.width, picture.height, eyes, mouth, scale);
+  return (
+    <span
+      className={styles.headOval}
+      style={{
+        left: `${((o.cx - o.rx) / picture.width) * 100}%`,
+        top: `${((o.cy - o.ry) / picture.height) * 100}%`,
+        width: `${((o.rx * 2) / picture.width) * 100}%`,
+        height: `${((o.ry * 2) / picture.height) * 100}%`,
+      }}
+      aria-hidden="true"
+    />
   );
 }

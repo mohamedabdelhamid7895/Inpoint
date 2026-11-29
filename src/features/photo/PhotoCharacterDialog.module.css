@@ -160,3 +160,42 @@
 .switch:checked::after {
   left: 18px;
 }
+
+.headOval {
+  position: absolute;
+  border: 2px dashed #ffffff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.45),
+    0 0 0 999px rgb(0 0 0 / 0.38);
+  pointer-events: none;
+}
+
+.pictureWrap {
+  overflow: hidden;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+}
+
+.segment {
+  height: 30px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text-muted);
+  font: 500 13px/16px var(--font-sans);
+  cursor: pointer;
+}
+
+.segment[aria-checked='true'] {
+  background: var(--surface-1);
+  color: var(--text);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+}

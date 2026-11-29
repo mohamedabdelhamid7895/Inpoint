@@ -393,20 +393,7 @@ function person(ctx: Ctx, design: CharacterDesign, s: CharacterStyle): FaceLayou
     ctx.fill();
   }
 
-  // Shoulders and shirt.
-  ctx.beginPath();
-  ctx.moveTo(-0.44, 0.52);
-  ctx.lineTo(-0.44, 0.38);
-  ctx.quadraticCurveTo(-0.42, 0.23, -0.18, 0.21);
-  ctx.lineTo(0.18, 0.21);
-  ctx.quadraticCurveTo(0.42, 0.23, 0.44, 0.38);
-  ctx.lineTo(0.44, 0.52);
-  ctx.closePath();
-  ctx.fillStyle = s.outfit;
-  ctx.fill();
-  ctx.lineWidth = 0.012;
-  ctx.strokeStyle = shade(s.outfit, -0.35);
-  ctx.stroke();
+  shoulders(ctx, s.outfit);
 
   if (hijab) {
     ctx.beginPath();
@@ -553,6 +540,80 @@ function person(ctx: Ctx, design: CharacterDesign, s: CharacterStyle): FaceLayou
 
 export const isPerson = (design: CharacterDesign) => ['sam', 'layla', 'omar', 'mona', 'zane', 'yara'].includes(design);
 
+/** A character made from a photo of a person: their real head on a drawn body. */
+const isPhotoPerson = (style: CharacterStyle) => style.design === 'photo' && style.photo?.kind === 'person';
+
+/** The shirt's shoulders at the bottom of the unit box, as the drawn people have. */
+function shoulders(ctx: Ctx, outfit: string) {
+  ctx.beginPath();
+  ctx.moveTo(-0.44, 0.52);
+  ctx.lineTo(-0.44, 0.38);
+  ctx.quadraticCurveTo(-0.42, 0.23, -0.18, 0.21);
+  ctx.lineTo(0.18, 0.21);
+  ctx.quadraticCurveTo(0.42, 0.23, 0.44, 0.38);
+  ctx.lineTo(0.44, 0.52);
+  ctx.closePath();
+  ctx.fillStyle = outfit;
+  ctx.fill();
+  ctx.lineWidth = 0.012;
+  ctx.strokeStyle = shade(outfit, -0.35);
+  ctx.stroke();
+}
+
+/**
+ * A person's real head from their photo, on a neck and shoulders. While they talk the part of
+ * the face below the mouth stretches down (the jaw drops) and a dark opening shows between the
+ * lips, so it reads as their own mouth moving.
+ */
+function photoPerson(ctx: Ctx, style: CharacterStyle, pose: Pose) {
+  const face = style.photo!;
+  shoulders(ctx, style.outfit);
+  ctx.fillStyle = shade(style.color, -0.12);
+  ctx.fillRect(-0.08, 0.02, 0.16, 0.22);
+  const picture = photoNow(face.assetId);
+  if (!picture) return;
+  const H = 0.72;
+  const W = H * (picture.width / picture.height);
+  const top = 0.22 - H;
+  const left = -W / 2;
+  const split = Math.round(face.mouth.y * picture.height);
+  const mouthY = top + (split / picture.height) * H;
+  const mouthX = left + face.mouth.x * W;
+  // Eyes to mouth: the face's own scale.
+  const d = Math.max(0.04, (face.mouth.y - face.eyes.y) * H);
+  const jaw = Math.min(1, Math.max(0, pose.mouth)) * d * 0.3;
+  if (jaw < 0.002) {
+    ctx.drawImage(picture, left, top, W, H);
+    return;
+  }
+  // Above the mouth as it is, running a few pixels past it; then everything below the mouth
+  // stretched down by the jaw, drawn over that overlap so no seam shows.
+  const px = H / picture.height;
+  const over = Math.min(4, picture.height - split);
+  ctx.drawImage(picture, 0, 0, picture.width, split + over, left, top, W, (split + over) * px);
+  ctx.drawImage(picture, 0, split, picture.width, picture.height - split, left, mouthY, W, top + H - mouthY + jaw);
+  // The open mouth: a dark, soft-edged oval between the lips.
+  const rx = d * 0.36;
+  const ry = jaw * 0.6 + 0.003;
+  ctx.save();
+  ctx.translate(mouthX, mouthY + jaw * 0.42);
+  ctx.scale(1, ry / rx);
+  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  gradient.addColorStop(0, 'rgba(38, 10, 14, 0.96)');
+  gradient.addColorStop(0.72, 'rgba(58, 16, 22, 0.9)');
+  gradient.addColorStop(1, 'rgba(58, 16, 22, 0)');
+  ctx.fillStyle = gradient;
+  ctx.beginPath();
+  ctx.arc(0, 0, rx, 0, Math.PI * 2);
+  ctx.fill();
+  // A hint of top teeth.
+  ctx.beginPath();
+  ctx.ellipse(0, -rx * 0.55, rx * 0.55, rx * 0.2, 0, 0, Math.PI);
+  ctx.fillStyle = 'rgba(240, 236, 228, 0.55)';
+  ctx.fill();
+  ctx.restore();
+}
+
 /**
  * A photo character's picture, fitted in the unit box (1 tall, centred), and where its face
  * features go. Returns null while the picture loads.
@@ -587,6 +648,10 @@ function photo(ctx: Ctx, style: CharacterStyle): FaceLayout | null {
 
 /** Draws the head (or the whole fruit) and its face in the unit box. */
 function upper(ctx: Ctx, style: CharacterStyle, pose: Pose) {
+  if (isPhotoPerson(style)) {
+    photoPerson(ctx, style, pose);
+    return;
+  }
   if (style.design === 'photo') {
     const layout = photo(ctx, style);
     if (!layout) return;
@@ -693,8 +758,10 @@ function fullPerson(ctx: Ctx, style: CharacterStyle, pose: Pose) {
     ctx.stroke();
   }
   ctx.save();
-  ctx.translate(0, -0.25);
-  ctx.scale(0.5, 0.5);
+  // A real head from a photo is drawn a little bigger, so the face reads at video size.
+  const headScale = isPhotoPerson(style) ? 0.6 : 0.5;
+  ctx.translate(0, -0.25 - (headScale - 0.5) * 0.4);
+  ctx.scale(headScale, headScale);
   upper(ctx, style, pose);
   ctx.restore();
   const hand = (hx: number, hy: number) => blob(ctx, hx, hy, 0.035, 0.035, style.color);
@@ -737,7 +804,7 @@ export function drawCharacter(ctx: Ctx, style: CharacterStyle, pose: Pose, cx: n
     const squash = pose.squash ?? 1;
     ctx.scale(1 / Math.sqrt(squash), squash);
     ctx.translate(0, -0.5);
-    if (isPerson(style.design)) fullPerson(ctx, style, pose);
+    if (isPerson(style.design) || isPhotoPerson(style)) fullPerson(ctx, style, pose);
     else fullFruit(ctx, style, pose);
   } else {
     upper(ctx, style, pose);

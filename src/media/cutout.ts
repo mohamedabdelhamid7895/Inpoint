@@ -142,3 +142,86 @@ export async function canvasFile(canvas: HTMLCanvasElement, name: string): Promi
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('The picture couldn’t be saved.'))), 'image/png'));
   return new File([blob], name, { type: 'image/png' });
 }
+
+type Point = { x: number; y: number };
+
+/**
+ * The oval around a person's head, in pixels, from the eyes and mouth markers (fractions of the
+ * picture). Faces follow rough proportions: the top of the hair is about 1.85 eye-to-mouth
+ * distances above the eyes, the chin about one below the mouth, and the head about 2.75 wide.
+ * `scale` grows or shrinks the oval around the face.
+ */
+export function headOval(width: number, height: number, eyes: Point, mouth: Point, scale = 1) {
+  const ex = eyes.x * width;
+  const ey = eyes.y * height;
+  const mx = mouth.x * width;
+  const my = mouth.y * height;
+  const d = Math.max(4, Math.hypot(mx - ex, my - ey));
+  const top = ey - 1.85 * d * scale;
+  const bottom = my + 0.95 * d * scale;
+  return { cx: (ex + mx) / 2, cy: (top + bottom) / 2, rx: 1.38 * d * scale, ry: (bottom - top) / 2 };
+}
+
+/**
+ * Cuts the head out of a picture as an oval with a soft edge, and gives the eyes and mouth as
+ * fractions of the cut-out. Large heads are scaled down to at most `max` pixels tall.
+ */
+export function headCutout(picture: HTMLCanvasElement, eyes: Point, mouth: Point, scale = 1, max = 640) {
+  const oval = headOval(picture.width, picture.height, eyes, mouth, scale);
+  const k = Math.min(1, max / (oval.ry * 2));
+  const w = Math.max(2, Math.round(oval.rx * 2 * k));
+  const h = Math.max(2, Math.round(oval.ry * 2 * k));
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d')!;
+  const x0 = oval.cx - oval.rx;
+  const y0 = oval.cy - oval.ry;
+  ctx.drawImage(picture, -x0 * k, -y0 * k, picture.width * k, picture.height * k);
+  // Keep only the oval, fading out over its last few percent.
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.save();
+  ctx.translate(w / 2, h / 2);
+  ctx.scale(1, h / w);
+  const fade = ctx.createRadialGradient(0, 0, (w / 2) * 0.9, 0, 0, w / 2);
+  fade.addColorStop(0, '#000');
+  fade.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = fade;
+  ctx.beginPath();
+  ctx.arc(0, 0, w / 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  const at = (p: Point) => ({ x: (p.x * picture.width - x0) / (oval.rx * 2), y: (p.y * picture.height - y0) / (oval.ry * 2) });
+  return { canvas, eyes: at(eyes), mouth: at(mouth) };
+}
+
+/** The skin tone of a face: the average colour of both cheeks, as hex. */
+export function skinTone(picture: HTMLCanvasElement, eyes: Point, mouth: Point): string {
+  const ctx = picture.getContext('2d', { willReadFrequently: true });
+  if (!ctx) return '#d9a27c';
+  const ex = eyes.x * picture.width;
+  const ey = eyes.y * picture.height;
+  const my = mouth.y * picture.height;
+  const d = Math.max(4, my - ey);
+  const size = Math.max(2, Math.round(d * 0.25));
+  let r = 0;
+  let g = 0;
+  let b = 0;
+  let n = 0;
+  for (const side of [-1, 1]) {
+    const x = Math.round(ex + side * d * 0.6 - size / 2);
+    const y = Math.round(ey + d * 0.45 - size / 2);
+    if (x < 0 || y < 0 || x + size > picture.width || y + size > picture.height) continue;
+    const data = ctx.getImageData(x, y, size, size).data;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 200) continue;
+      r += data[i];
+      g += data[i + 1];
+      b += data[i + 2];
+      n++;
+    }
+  }
+  if (!n) return '#d9a27c';
+  const hex = (v: number) => Math.round(v / n).toString(16).padStart(2, '0');
+  return `#${hex(r)}${hex(g)}${hex(b)}`;
+}

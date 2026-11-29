@@ -32,7 +32,8 @@ export const designInfo = (id: CharacterDesign): DesignInfo =>
 
 /** The style for a character made from a picture. */
 export function photoCharacterStyle(photo: PhotoFace, framing: 'bust' | 'full', voice: Id | 'auto' = 'auto'): CharacterStyle {
-  return { ...defaultCharacterStyle('sam', voice), design: 'photo', photo, framing, size: framing === 'full' ? 0.6 : 0.5 };
+  const base = defaultCharacterStyle('sam', voice);
+  return { ...base, color: photo.skin ?? base.color, design: 'photo', photo, framing, size: framing === 'full' ? 0.6 : 0.5 };
 }
 
 /** Skin tones offered for people. */
