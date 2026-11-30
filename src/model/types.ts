@@ -71,6 +71,37 @@ export interface Clip {
   scene?: SceneStyle;
   /** What is said in an audio or video clip, for captions. */
   transcript?: Transcript;
+  /** Volume, fades and ducking of a clip's sound. Absent means as recorded. */
+  audio?: ClipAudio;
+  /** A slow zoom and pan across an image or video clip (Ken Burns). Absent means still. */
+  motion?: ClipMotion;
+}
+
+export interface ClipAudio {
+  /** 0 (silent) to 2 (twice as loud); 1 is as recorded. */
+  volume: number;
+  /** Fade lengths in frames. */
+  fadeIn: number;
+  fadeOut: number;
+  muted: boolean;
+  /** Lower this clip (background music) while other clips have someone talking. */
+  duck: boolean;
+}
+
+export const DEFAULT_AUDIO: ClipAudio = { volume: 1, fadeIn: 0, fadeOut: 0, muted: false, duck: false };
+
+/** Framing at the clip's first and last frame: zoom 1 = fitted, x/y = centre offset (−1…1). */
+export interface Framing {
+  zoom: number;
+  x: number;
+  y: number;
+}
+
+export interface ClipMotion {
+  from: Framing;
+  to: Framing;
+  /** Ease in and out instead of a steady move. */
+  ease: boolean;
 }
 
 /** One spoken word, timed in frames of the clip's source (so trims and splits keep it in place). */

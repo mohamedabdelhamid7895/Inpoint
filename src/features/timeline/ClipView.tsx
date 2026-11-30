@@ -6,6 +6,7 @@ import { clipDuration, clipEnd, trackAccepts, type Clip, type Id } from '../../m
 import { useEditor } from '../../store/editorStore';
 import styles from './Timeline.module.css';
 import { gesture } from './zoom';
+import { Icon } from '../../ui/Icon';
 
 const DRAG_THRESHOLD_PX = 3;
 const SNAP_PX = 8;
@@ -122,7 +123,7 @@ export function ClipView({ clip, selected, transitionWidth = 0 }: { clip: Clip; 
       data-kind={clip.kind}
       data-mode={mode ?? undefined}
       aria-pressed={selected}
-      aria-label={`${clip.name}, ${clip.kind} clip, starts ${framesToTimecode(clip.start, fps)}, duration ${framesToTimecode(duration, fps)}${transitionWidth > 0 && clip.transitionIn ? `, ${clip.transitionIn.type} in` : ''}${clip.grade ? ', colour graded' : ''}`}
+      aria-label={`${clip.name}, ${clip.kind} clip, starts ${framesToTimecode(clip.start, fps)}, duration ${framesToTimecode(duration, fps)}${transitionWidth > 0 && clip.transitionIn ? `, ${clip.transitionIn.type} in` : ''}${clip.grade ? ', colour graded' : ''}${clip.audio?.muted ? ', muted' : ''}${clip.audio?.duck ? ', lowered under voices' : ''}`}
       style={{ transform: `translateX(${toPx(clip.start)}px)`, width: Math.max(toPx(duration), 4) }}
       onPointerDown={(e) => begin(e, 'move')}
       onPointerMove={onPointerMove}
@@ -137,7 +138,12 @@ export function ClipView({ clip, selected, transitionWidth = 0 }: { clip: Clip; 
     >
       {transitionWidth > 0 && <span className={styles.transition} style={{ width: transitionWidth }} aria-hidden="true" />}
       {thumbnail && <img className={styles.clipThumb} src={thumbnail} alt="" draggable={false} />}
-      <span className={`${styles.clipName} type-caption`}><bdi>{clip.name}</bdi></span>
+      {!!clip.audio?.fadeIn && <span className={styles.fade} data-edge="start" style={{ width: toPx(clip.audio.fadeIn) }} aria-hidden="true" />}
+      {!!clip.audio?.fadeOut && <span className={styles.fade} data-edge="end" style={{ width: toPx(clip.audio.fadeOut) }} aria-hidden="true" />}
+      <span className={`${styles.clipName} type-caption`}>
+        {clip.audio?.muted && <Icon name="mute" width={12} height={12} aria-hidden="true" className={styles.clipIcon} />}
+        <bdi>{clip.name}</bdi>
+      </span>
       <span {...handleProps('start')} />
       <span {...handleProps('end')} />
     </button>

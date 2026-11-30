@@ -310,3 +310,28 @@
     visibility: hidden;
   }
 }
+
+/* Fade in and out: a darkened slope over the clip's edge, like a volume ramp. */
+.fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+  background: rgb(0 0 0 / 0.28);
+}
+
+.fade[data-edge='start'] {
+  left: 0;
+  clip-path: polygon(0 0, 0 100%, 100% 0);
+}
+
+.fade[data-edge='end'] {
+  right: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.clipIcon {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: -1px;
+}

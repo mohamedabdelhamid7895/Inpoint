@@ -17,6 +17,7 @@ import {
 import { buildDrawItems, type MediaFrame } from '../engine/drawItems';
 import { Renderer } from '../engine/renderer';
 import { captionAssets, loadEnvelope, voiceAssets } from '../engine/lipSync';
+import { clipAudio, duckAssets, gainCurve } from '../engine/audioMix';
 import { loadPhoto, photoAssets } from '../engine/photoCache';
 import { activeEnd, sourceTimeAt } from '../engine/scene';
 import { mediaFile } from '../media/mediaRegistry';
@@ -68,6 +69,8 @@ export function clipFrameTimes(project: Project, clip: Clip, sourceDuration: num
 
 /** Mixes every clip's sound into one stereo track, or returns null when there is none. */
 export async function mixAudio(project: Project, signal?: AbortSignal): Promise<AudioBuffer | null> {
+  // Ducking listens to the voices' loudness; load it first.
+  await Promise.all(duckAssets(project).map((id) => loadEnvelope(id, project.fps)));
   const seconds = projectDuration(project) / project.fps;
   if (seconds <= 0 || typeof OfflineAudioContext === 'undefined') return null;
   const sampleRate = 48_000;
@@ -85,10 +88,17 @@ export async function mixAudio(project: Project, signal?: AbortSignal): Promise<
     }
     const buffer = decoded.get(asset.id);
     if (!buffer) continue;
+    if (clipAudio(clip).muted || clipAudio(clip).volume <= 0) continue;
     const node = context.createBufferSource();
     node.buffer = buffer;
-    node.connect(context.destination);
-    node.start(clip.start / project.fps, clip.inPoint / project.fps, clipDuration(clip) / project.fps);
+    // Volume, fades and ducking, frame by frame (the same values the preview plays).
+    const gain = context.createGain();
+    const curve = gainCurve(project, clip);
+    const at = clip.start / project.fps;
+    if (curve.every((v) => v === curve[0])) gain.gain.setValueAtTime(curve[0], at);
+    else gain.gain.setValueCurveAtTime(curve, at, clipDuration(clip) / project.fps);
+    node.connect(gain).connect(context.destination);
+    node.start(at, clip.inPoint / project.fps, clipDuration(clip) / project.fps);
     sources++;
   }
   return sources ? context.startRendering() : null;

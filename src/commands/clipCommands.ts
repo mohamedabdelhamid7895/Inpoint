@@ -3,7 +3,9 @@ import {
   clampGrade,
   clipDuration,
   clipEnd,
+  DEFAULT_AUDIO,
   DEFAULT_TEXT,
+  type ClipAudio,
   gradeOf,
   isNeutralGrade,
   MAX_TRANSITION_SECONDS,
@@ -420,4 +422,52 @@ export function saveCustomCharacter(project: Project, character: CustomCharacter
   const exists = before.some((c) => c.id === character.id);
   const after = exists ? before.map((c) => (c.id === character.id ? character : c)) : [...before, character];
   return { type: 'project/characters', label: exists ? `Update ${character.name}` : `Save ${character.name}`, before, after };
+}
+
+/** Changes a clip's volume, fades, mute or ducking, as one undoable step. */
+export function setClipAudio(project: Project, clipId: Id, patch: Partial<ClipAudio>, mergeKey?: string): Command | null {
+  const clip = project.clips[clipId];
+  if (!clip || (clip.kind !== 'audio' && clip.kind !== 'video')) return null;
+  const after: ClipAudio = { ...DEFAULT_AUDIO, ...clip.audio, ...patch };
+  if (JSON.stringify({ ...DEFAULT_AUDIO, ...clip.audio }) === JSON.stringify(after)) return null;
+  const label =
+    'muted' in patch ? (after.muted ? `Mute ${clip.name}` : `Unmute ${clip.name}`) : 'duck' in patch ? `Duck ${clip.name}` : 'volume' in patch ? `Volume of ${clip.name}` : `Fade ${clip.name}`;
+  const plain = JSON.stringify(after) === JSON.stringify(DEFAULT_AUDIO);
+  return { type: 'clip/props', label, clipId, before: { audio: clip.audio ?? null }, after: { audio: plain ? null : after }, mergeKey };
+}
+
+/**
+ * Cuts the pauses out of a clip: the clip keeps the first part with speech, new clips follow it
+ * end to end with the rest, and later clips on the same track move left to close the gap.
+ * `keep` are the source ranges to keep (see speechRanges); `ids` make the new clips' ids.
+ */
+export function removePauses(project: Project, clipId: Id, keep: { from: number; to: number }[], ids: () => Id): Command | null {
+  const clip = project.clips[clipId];
+  if (!clip || keep.length === 0) return null;
+  const kept = keep.reduce((sum, r) => sum + (r.to - r.from), 0);
+  const removed = clipDuration(clip) - kept;
+  if (removed <= 0) return null;
+  const label = `Remove pauses from ${clip.name}`;
+  const audio = clip.audio;
+  const commands: Command[] = [];
+  const track = project.tracks.find((t) => t.id === clip.trackId);
+  // Later clips on the track move left first, so the new pieces never overlap them.
+  for (const id of track?.clipIds ?? []) {
+    const other = project.clips[id];
+    if (!other || id === clipId || other.start < clipEnd(clip)) continue;
+    commands.push({ type: 'clip/update', label, clipId: id, before: placementOf(other), after: { ...placementOf(other), start: other.start - removed } });
+  }
+  commands.push({ type: 'clip/update', label, clipId, before: placementOf(clip), after: { ...placementOf(clip), inPoint: keep[0].from, outPoint: keep[0].to } });
+  // Only the first piece fades in and only the last fades out.
+  if (audio && keep.length > 1 && audio.fadeOut > 0) commands.push({ type: 'clip/props', label, clipId, before: { audio }, after: { audio: { ...audio, fadeOut: 0 } } });
+  let start = clip.start + (keep[0].to - keep[0].from);
+  keep.slice(1).forEach((range, i) => {
+    const last = i === keep.length - 2;
+    const piece: Clip = { ...clip, id: ids(), start, inPoint: range.from, outPoint: range.to };
+    delete piece.transitionIn;
+    if (audio) piece.audio = { ...audio, fadeIn: 0, fadeOut: last ? audio.fadeOut : 0 };
+    commands.push({ type: 'clip/add', label, clip: piece });
+    start += range.to - range.from;
+  });
+  return { type: 'batch', label, commands };
 }

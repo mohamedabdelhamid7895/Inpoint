@@ -1,5 +1,6 @@
 import { mediaUrl } from '../media/mediaRegistry';
 import type { Clip, Id, Project } from '../model/types';
+import { clipGain } from './audioMix';
 import { buildDrawItems } from './drawItems';
 import type { DrawItem } from './renderer';
 import { activeEnd, needsSeek, sourceTimeAt } from './scene';
@@ -12,6 +13,8 @@ interface MediaEntry {
   element: HTMLVideoElement | HTMLAudioElement;
   assetId: Id;
   lastSeekMs: number;
+  /** Routes the element's sound through Web Audio so it can go above 100%. */
+  gain?: GainNode;
 }
 
 /**
@@ -41,6 +44,7 @@ export class MediaPool {
   private readonly images = new Map<Id, HTMLImageElement>();
   private readonly onChange: () => void;
   private readonly container: HTMLElement | null;
+  private audio: AudioContext | null = null;
 
   /**
    * @param onChange called when a paused element finishes seeking or loading, so the preview can redraw
@@ -86,9 +90,34 @@ export class MediaPool {
     return image;
   }
 
+  /** Sets a clip's loudness. Above 100% needs Web Audio; without it, the element's volume tops out at 1. */
+  private setGain(entry: MediaEntry, gain: number, playing: boolean) {
+    if (playing && !this.audio && typeof AudioContext !== 'undefined') {
+      // Made on the first play (after a tap), so the browser lets it run.
+      try {
+        this.audio = new AudioContext();
+        void this.audio.resume();
+      } catch {
+        this.audio = null;
+      }
+    }
+    if (!entry.gain && this.audio?.state === 'running') {
+      try {
+        entry.gain = this.audio.createGain();
+        this.audio.createMediaElementSource(entry.element).connect(entry.gain).connect(this.audio.destination);
+        entry.element.volume = 1;
+      } catch {
+        entry.gain = undefined;
+      }
+    }
+    if (entry.gain) entry.gain.gain.setTargetAtTime(gain, this.audio!.currentTime, 0.015);
+    else entry.element.volume = Math.min(1, Math.max(0, gain));
+  }
+
   private release(clipId: Id) {
     const entry = this.media.get(clipId);
     if (!entry) return;
+    entry.gain?.disconnect();
     entry.element.pause();
     entry.element.removeEventListener('seeked', this.onChange);
     entry.element.removeEventListener('loadeddata', this.onChange);
@@ -142,6 +171,7 @@ export class MediaPool {
         }
         continue;
       }
+      this.setGain(entry, clipGain(project, clip, frame), playing);
       // Past the end of its source (a transition tail), a clip holds its last frame.
       const sourceEnd = asset?.durationFrames ? (asset.durationFrames - 1) / fps : Infinity;
       const target = Math.min(sourceTimeAt(clip, frame, fps), sourceEnd);
@@ -217,6 +247,8 @@ export class MediaPool {
 
   dispose() {
     for (const id of [...this.media.keys()]) this.release(id);
+    void this.audio?.close().catch(() => {});
+    this.audio = null;
     for (const image of this.images.values()) image.removeEventListener('load', this.onChange);
     this.images.clear();
   }

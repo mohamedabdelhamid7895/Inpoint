@@ -93,6 +93,25 @@ const paths = {
       <rect x="6.5" y="4" width="8" height="8" rx="1" strokeDasharray="2 1.5" />
     </>
   ),
+  mute: (
+    <>
+      <path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z" />
+      <path d="M11 6l3.5 3.5M14.5 6L11 9.5" />
+    </>
+  ),
+  sound: (
+    <>
+      <path d="M2.5 6h2.5l3.5-3v10L5 10H2.5z" />
+      <path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.75 3.5a6 6 0 0 1 0 9" />
+    </>
+  ),
+  frame: (
+    <>
+      <rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.5" />
+      <rect x="5" y="5.75" width="6" height="4.5" rx="0.75" />
+      <path d="M1.75 3.25 5 5.75M14.25 12.75 11 10.25" />
+    </>
+  ),
   mic: (
     <>
       <rect x="5.75" y="1.75" width="4.5" height="8" rx="2.25" />

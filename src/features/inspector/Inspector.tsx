@@ -9,6 +9,7 @@ import { ScenePanel } from './ScenePanel';
 import { TextEditor } from './TextEditor';
 import { TransitionPanel } from './TransitionPanel';
 import { CaptionsPanel } from './CaptionsPanel';
+import { SoundPanel } from './SoundPanel';
 
 const KIND_LABELS: Record<string, string> = {
   video: 'Video',
@@ -55,9 +56,14 @@ export function Inspector() {
       )}
 
       {(clip?.kind === 'audio' || clip?.kind === 'video') && clip.assetId && (
-        <div className={styles.section}>
-          <CaptionsPanel key={clip.id} clip={clip} />
-        </div>
+        <>
+          <div className={styles.section}>
+            <SoundPanel key={clip.id} clip={clip} />
+          </div>
+          <div className={styles.section}>
+            <CaptionsPanel key={clip.id} clip={clip} />
+          </div>
+        </>
       )}
 
       {clip?.kind === 'video' && clip.assetId && (

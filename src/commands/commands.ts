@@ -1,5 +1,5 @@
 import { sortClipIds } from '../model/timeline';
-import type { CaptionSettings, CustomCharacter, CharacterStyle, Clip, ColorGrade, Id, Project, SceneStyle, TextStyle, Track, Transcript, Transition } from '../model/types';
+import type { CaptionSettings, ClipAudio, ClipMotion, CustomCharacter, CharacterStyle, Clip, ColorGrade, Id, Project, SceneStyle, TextStyle, Track, Transcript, Transition } from '../model/types';
 
 /**
  * Every change to a project is a Command: plain, serializable data that knows how to
@@ -58,6 +58,8 @@ export interface ClipProps {
   character?: CharacterStyle | null;
   scene?: SceneStyle | null;
   transcript?: Transcript | null;
+  audio?: ClipAudio | null;
+  motion?: ClipMotion | null;
   /** The clip's label on the timeline. */
   name?: string;
 }
@@ -85,6 +87,14 @@ function withProps(project: Project, clipId: Id, props: ClipProps): Project {
   if ('scene' in props) {
     if (props.scene) next.scene = props.scene;
     else delete next.scene;
+  }
+  if ('audio' in props) {
+    if (props.audio) next.audio = props.audio;
+    else delete next.audio;
+  }
+  if ('motion' in props) {
+    if (props.motion) next.motion = props.motion;
+    else delete next.motion;
   }
   if (props.name !== undefined) next.name = props.name;
   return { ...project, clips: { ...project.clips, [clipId]: next } };
