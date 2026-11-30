@@ -1,4 +1,5 @@
-import { gradeOf, isNeutralGrade, textStyleOf, type Clip, type MediaAsset, type Project } from '../model/types';
+import { framingAt, framingRect } from './motion';
+import { clipDuration, gradeOf, isNeutralGrade, textStyleOf, type Clip, type MediaAsset, type Project } from '../model/types';
 import { slateCard, textCard } from './cards';
 import { captionLayer } from './captionFrames';
 import { characterFrame } from './characterFrames';
@@ -79,6 +80,13 @@ export function buildDrawItems(
     if (media === 'missing') {
       const note = asset?.thumbnail ? 'Media offline: import the file again' : 'Sample clip: import your own media';
       items.push({ key: `slate:${clip.name}:${note}`, source: slateCard(clip.name, clip.kind, note, 1280, 720), width: 1280, height: 720, dynamic: false, grade, look });
+      continue;
+    }
+    if (clip.motion) {
+      // Zoom and pan: the picture's rect in the frame, moving across the clip.
+      const length = Math.max(1, clipDuration(clip) - 1);
+      const framing = framingAt(clip.motion, (frame - clip.start) / length);
+      items.push({ ...media, grade, look, rect: framingRect(framing, media.width, media.height, width, height) });
       continue;
     }
     items.push({ ...media, grade, look });

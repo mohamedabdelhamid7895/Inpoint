@@ -6,6 +6,7 @@ import {
   DEFAULT_AUDIO,
   DEFAULT_TEXT,
   type ClipAudio,
+  type ClipMotion,
   gradeOf,
   isNeutralGrade,
   MAX_TRANSITION_SECONDS,
@@ -470,4 +471,12 @@ export function removePauses(project: Project, clipId: Id, keep: { from: number;
     start += range.to - range.from;
   });
   return { type: 'batch', label, commands };
+}
+
+/** Sets (or, with null, removes) a clip's zoom and pan, as one undoable step. */
+export function setMotion(project: Project, clipId: Id, motion: ClipMotion | null, label: string, mergeKey?: string): Command | null {
+  const clip = project.clips[clipId];
+  if (!clip || clip.kind !== 'video' || !clip.assetId) return null;
+  if (JSON.stringify(clip.motion ?? null) === JSON.stringify(motion)) return null;
+  return { type: 'clip/props', label, clipId, before: { motion: clip.motion ?? null }, after: { motion }, mergeKey };
 }
