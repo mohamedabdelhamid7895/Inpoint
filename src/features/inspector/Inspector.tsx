@@ -10,6 +10,7 @@ import { TextEditor } from './TextEditor';
 import { TransitionPanel } from './TransitionPanel';
 import { CaptionsPanel } from './CaptionsPanel';
 import { SoundPanel } from './SoundPanel';
+import { ElevenLabsTools } from './ElevenLabsTools';
 import { MotionPanel } from './MotionPanel';
 import { ReelSection } from '../reel/ReelSection';
 
@@ -66,6 +67,9 @@ export function Inspector() {
           )}
           <div className={styles.section}>
             <SoundPanel key={clip.id} clip={clip} />
+          </div>
+          <div className={styles.section}>
+            <ElevenLabsTools key={clip.id} clip={clip} />
           </div>
           <div className={styles.section}>
             <CaptionsPanel key={clip.id} clip={clip} />

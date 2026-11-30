@@ -64,13 +64,13 @@ export function kokoroSpeak(text: string, voice: string, onProgress: (p: Progres
   });
 }
 
-const ELEVENLABS = 'https://api.elevenlabs.io/v1';
+export const ELEVENLABS = 'https://api.elevenlabs.io/v1';
 /** "George", a default voice every ElevenLabs account can use. */
 export const ELEVENLABS_DEFAULT_VOICE = { id: 'JBFqnCBsd6RMkjVDRZzb', name: 'George' };
 /** Reads many languages, Arabic included. */
 const ELEVENLABS_MODEL = 'eleven_multilingual_v2';
 
-async function elevenLabsError(response: Response): Promise<Error> {
+export async function elevenLabsError(response: Response): Promise<Error> {
   if (response.status === 401) return new Error('ElevenLabs didn’t accept this API key.');
   if (response.status === 429) return new Error('ElevenLabs says there are too many requests or not enough credits right now.');
   let detail = '';

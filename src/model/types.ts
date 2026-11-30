@@ -75,6 +75,8 @@ export interface Clip {
   audio?: ClipAudio;
   /** A slow zoom and pan across an image or video clip (Ken Burns). Absent means still. */
   motion?: ClipMotion;
+  /** Sound made from another clip by ElevenLabs (clean voice, new voice, dub): that clip's id. */
+  madeFrom?: Id;
 }
 
 export interface ClipAudio {
