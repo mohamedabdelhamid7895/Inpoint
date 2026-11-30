@@ -7,6 +7,7 @@ import { useEditor } from '../../store/editorStore';
 import styles from './Timeline.module.css';
 import { gesture } from './zoom';
 import { Icon } from '../../ui/Icon';
+import { Waveform } from './Waveform';
 
 const DRAG_THRESHOLD_PX = 3;
 const SNAP_PX = 8;
@@ -34,6 +35,7 @@ export function ClipView({ clip, selected, transitionWidth = 0 }: { clip: Clip; 
   const fps = useEditor((s) => s.project.fps);
   const pxPerSecond = useEditor((s) => s.pxPerSecond);
   const thumbnail = useEditor((s) => (clip.assetId ? s.project.assets[clip.assetId]?.thumbnail : undefined));
+  const assetKind = useEditor((s) => (clip.assetId ? s.project.assets[clip.assetId]?.kind : undefined));
   const drag = useRef<DragState | null>(null);
   const [mode, setMode] = useState<Mode | null>(null);
 
@@ -138,6 +140,16 @@ export function ClipView({ clip, selected, transitionWidth = 0 }: { clip: Clip; 
     >
       {transitionWidth > 0 && <span className={styles.transition} style={{ width: transitionWidth }} aria-hidden="true" />}
       {thumbnail && <img className={styles.clipThumb} src={thumbnail} alt="" draggable={false} />}
+      {clip.assetId && (assetKind === 'audio' || assetKind === 'video') && (
+        <Waveform
+          assetId={clip.assetId}
+          fps={fps}
+          inPoint={clip.inPoint}
+          outPoint={clip.outPoint}
+          width={toPx(duration)}
+          gain={clip.audio?.muted ? 0 : (clip.audio?.volume ?? 1)}
+        />
+      )}
       {!!clip.audio?.fadeIn && <span className={styles.fade} data-edge="start" style={{ width: toPx(clip.audio.fadeIn) }} aria-hidden="true" />}
       {!!clip.audio?.fadeOut && <span className={styles.fade} data-edge="end" style={{ width: toPx(clip.audio.fadeOut) }} aria-hidden="true" />}
       <span className={`${styles.clipName} type-caption`}>

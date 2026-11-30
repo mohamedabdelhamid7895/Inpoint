@@ -335,3 +335,15 @@
   margin-right: 4px;
   vertical-align: -1px;
 }
+
+/* The clip's sound, along the bottom half of audio and video clips. */
+.waveform {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  width: 100%;
+  height: 55%;
+  opacity: 0.5;
+  pointer-events: none;
+}

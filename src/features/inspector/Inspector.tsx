@@ -11,6 +11,7 @@ import { TransitionPanel } from './TransitionPanel';
 import { CaptionsPanel } from './CaptionsPanel';
 import { SoundPanel } from './SoundPanel';
 import { MotionPanel } from './MotionPanel';
+import { ReelSection } from '../reel/ReelSection';
 
 const KIND_LABELS: Record<string, string> = {
   video: 'Video',
@@ -58,6 +59,11 @@ export function Inspector() {
 
       {(clip?.kind === 'audio' || clip?.kind === 'video') && clip.assetId && project.assets[clip.assetId]?.kind !== 'image' && (
         <>
+          {clip.kind === 'video' && (
+            <div className={styles.section}>
+              <ReelSection key={clip.id} clip={clip} />
+            </div>
+          )}
           <div className={styles.section}>
             <SoundPanel key={clip.id} clip={clip} />
           </div>
