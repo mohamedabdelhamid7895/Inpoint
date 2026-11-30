@@ -46,7 +46,7 @@
 
 .segmented {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -157,4 +157,21 @@ video.player {
   .starter {
     height: 36px;
   }
+}
+
+.segmented button {
+  height: auto;
+  min-height: var(--control-height);
+  padding: 4px 6px;
+  white-space: normal;
+}
+
+.advanced {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.advanced > summary {
+  cursor: pointer;
+  color: var(--text-muted);
 }

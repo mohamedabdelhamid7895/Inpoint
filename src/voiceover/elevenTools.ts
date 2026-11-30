@@ -26,7 +26,7 @@ export const DUB_LANGUAGES = [
 ];
 
 /** The sound of the part of the file a clip uses, as a WAV file. */
-export async function clipSoundFile(project: Project, clip: Clip): Promise<File> {
+export async function clipSoundFile(project: Project, clip: Clip, maxSeconds = Infinity): Promise<File> {
   const file = clip.assetId ? mediaFile(clip.assetId) : undefined;
   if (!file) throw new Error('The clip’s file isn’t loaded. Import it again.');
   const context = new OfflineAudioContext(1, 1, 44_100);
@@ -37,7 +37,7 @@ export async function clipSoundFile(project: Project, clip: Clip): Promise<File>
     throw new Error('This clip has no sound.');
   }
   const from = Math.floor((clip.inPoint / project.fps) * decoded.sampleRate);
-  const to = Math.min(decoded.length, Math.ceil((clip.outPoint / project.fps) * decoded.sampleRate));
+  const to = Math.min(decoded.length, Math.ceil((clip.outPoint / project.fps) * decoded.sampleRate), from + Math.floor(maxSeconds * decoded.sampleRate));
   // Mix to mono: ElevenLabs works on the voice, and it halves the upload.
   const mono = new Float32Array(Math.max(0, to - from));
   for (let c = 0; c < decoded.numberOfChannels; c++) {

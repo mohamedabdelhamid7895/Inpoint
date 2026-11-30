@@ -15,6 +15,7 @@
     "tokens": "node scripts/build-tokens.mjs"
   },
   "dependencies": {
+    "@gradio/client": "1.19.1",
     "mediabunny": "1.66.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

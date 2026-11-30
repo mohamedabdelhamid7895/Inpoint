@@ -58,6 +58,7 @@ export function CaptionsPanel({ clip }: { clip: Clip }) {
       <label className={styles.field}>
         <span className="type-label">What is said</span>
         <textarea
+            dir="auto"
           className={`${styles.textarea} type-body`}
           rows={4}
           value={transcript?.text ?? ''}
