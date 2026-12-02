@@ -73,10 +73,11 @@ export function startAutosave(): () => void {
 }
 
 /** Starts an empty project and removes the old one's saved media. */
-export async function newProject(): Promise<void> {
+/** Starts an empty project with the given title (the current one is replaced). */
+export async function newProject(title: string): Promise<void> {
   useEditor.getState().setPlaying(false);
   releaseAllMedia();
-  useEditor.setState({ project: createEmptyProject(), history: emptyHistory(), selection: [], playhead: 0 });
+  useEditor.setState({ project: createEmptyProject(title), history: emptyHistory(), selection: [], playhead: 0 });
   await clearMedia().catch(() => {});
 }
 

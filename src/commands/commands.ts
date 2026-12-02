@@ -42,6 +42,7 @@ export type Command =
     }
   | { type: 'track/add'; label: string; track: Track; index: number }
   | { type: 'project/format'; label: string; before: FrameSize; after: FrameSize }
+  | { type: 'project/rename'; label: string; before: string; after: string }
   | { type: 'project/characters'; label: string; before: CustomCharacter[]; after: CustomCharacter[] }
   | { type: 'project/captions'; label: string; before: CaptionSettings | undefined; after: CaptionSettings; mergeKey?: string }
   | { type: 'batch'; label: string; commands: Command[] };
@@ -160,6 +161,8 @@ export function applyCommand(project: Project, command: Command): Project {
       tracks.splice(command.index, 0, { ...command.track, clipIds: [] });
       return { ...project, tracks };
     }
+    case 'project/rename':
+      return { ...project, name: command.after };
     case 'project/format':
       return { ...project, ...command.after };
     case 'project/captions':
@@ -185,6 +188,8 @@ export function revertCommand(project: Project, command: Command): Project {
       return withProps(project, command.clipId, command.before);
     case 'track/add':
       return { ...project, tracks: project.tracks.filter((t) => t.id !== command.track.id) };
+    case 'project/rename':
+      return { ...project, name: command.before };
     case 'project/format':
       return { ...project, ...command.before };
     case 'project/characters':

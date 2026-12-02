@@ -178,3 +178,23 @@
     display: none;
   }
 }
+
+/* The project name: click to rename. */
+.titleButton {
+  display: block;
+  max-width: 100%;
+  padding: 0 var(--space-1);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: text;
+}
+
+.titleButton:hover {
+  background: var(--surface-2);
+}

@@ -1,3 +1,4 @@
+import { UNTITLED } from '../model/projectTitle';
 import type { Project } from '../model/types';
 
 const FPS = 30;
@@ -7,7 +8,7 @@ const s = (seconds: number) => Math.round(seconds * FPS);
 export function createDemoProject(): Project {
   return {
     id: 'demo',
-    name: 'Untitled project',
+    name: UNTITLED,
     fps: FPS,
     width: 1920,
     height: 1080,
@@ -44,10 +45,10 @@ export function createDemoProject(): Project {
 }
 
 /** An empty project with the default tracks. */
-export function createEmptyProject(): Project {
+export function createEmptyProject(name = UNTITLED): Project {
   return {
     id: `project-${Date.now().toString(36)}`,
-    name: 'Untitled project',
+    name,
     fps: FPS,
     width: 1920,
     height: 1080,

@@ -11,7 +11,7 @@ const timeline = () => within(screen.getByRole('region', { name: 'Timeline' }));
 const clipButton = (name: string) => timeline().getAllByRole('button', { name: new RegExp(`^${name}`) })[0];
 
 beforeEach(() => {
-  useEditor.setState({ project: createDemoProject(), history: emptyHistory(), selection: [], playhead: 0, playing: false, pxPerSecond: 60 });
+  useEditor.setState({ project: { ...createDemoProject(), name: 'Test project' }, history: emptyHistory(), selection: [], playhead: 0, playing: false, pxPerSecond: 60 });
 });
 
 describe('App', () => {
@@ -240,5 +240,52 @@ describe('App: AI voiceover', () => {
     // The script becomes its captions.
     expect(added?.transcript).toEqual({ text: 'Welcome', source: 'script' });
     spy.mockRestore();
+  });
+});
+
+describe('App: project titles', () => {
+  it('asks for a title before an untitled project can be edited, and won’t take an empty one', async () => {
+    useEditor.setState({ project: createDemoProject(), history: emptyHistory() });
+    const user = userEvent.setup();
+    render(<App />);
+    const dialog = screen.getByRole('dialog', { name: 'Name your project' });
+    expect(within(dialog).queryByRole('button', { name: 'Close' })).toBeNull();
+    expect(within(dialog).queryByRole('button', { name: 'Cancel' })).toBeNull();
+    await user.click(within(dialog).getByRole('button', { name: 'Start editing' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Give your project a title.');
+    await user.type(within(dialog).getByRole('textbox', { name: /Project title/ }), 'Untitled project');
+    await user.click(within(dialog).getByRole('button', { name: 'Start editing' }));
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Pick a title of your own.');
+    await user.clear(within(dialog).getByRole('textbox', { name: /Project title/ }));
+    await user.type(within(dialog).getByRole('textbox', { name: /Project title/ }), '  وصفة   رمضان ');
+    await user.click(within(dialog).getByRole('button', { name: 'Start editing' }));
+    expect(useEditor.getState().project.name).toBe('وصفة رمضان');
+    // Naming isn't an undoable edit: undo can never bring "Untitled project" back.
+    expect(useEditor.getState().history.past).toHaveLength(0);
+  });
+
+  it('renames from the title, as one undo step', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: /Test project, rename/ }));
+    const dialog = screen.getByRole('dialog', { name: 'Rename project' });
+    const input = within(dialog).getByRole('textbox', { name: /Project title/ });
+    expect(input).toHaveValue('Test project');
+    await user.clear(input);
+    await user.type(input, 'Launch video');
+    await user.click(within(dialog).getByRole('button', { name: 'Rename' }));
+    expect(useEditor.getState().project.name).toBe('Launch video');
+    useEditor.getState().undo();
+    expect(useEditor.getState().project.name).toBe('Test project');
+  });
+
+  it('asks for the title of a new project first, and Cancel keeps the current one', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'New project' }));
+    const dialog = screen.getByRole('dialog', { name: 'New project' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(useEditor.getState().project.name).toBe('Test project');
+    expect(Object.keys(useEditor.getState().project.clips).length).toBeGreaterThan(0);
   });
 });

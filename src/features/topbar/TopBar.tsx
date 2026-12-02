@@ -1,5 +1,5 @@
 import { PROJECT_FORMATS } from '../../model/types';
-import { newProject, useSaveStatus } from '../../persistence/session';
+import { useSaveStatus } from '../../persistence/session';
 import { useShortcutLabel } from '../../shortcuts/keymapStore';
 import { useEditor } from '../../store/editorStore';
 import { Button } from '../../ui/Button';
@@ -15,6 +15,8 @@ interface TopBarProps {
   inspectorOpen: boolean;
   onToggleLibrary: () => void;
   onToggleInspector: () => void;
+  onNewProject: () => void;
+  onRename: () => void;
 }
 
 type Format = (typeof PROJECT_FORMATS)[number];
@@ -31,7 +33,7 @@ function chooseFormat(format: Format) {
   });
 }
 
-export function TopBar({ theme, onToggleTheme, onOpenShortcuts, onExport, libraryOpen, inspectorOpen, onToggleLibrary, onToggleInspector }: TopBarProps) {
+export function TopBar({ theme, onToggleTheme, onOpenShortcuts, onExport, libraryOpen, inspectorOpen, onToggleLibrary, onToggleInspector, onNewProject, onRename }: TopBarProps) {
   const name = useEditor((s) => s.project.name);
   const width = useEditor((s) => s.project.width);
   const height = useEditor((s) => s.project.height);
@@ -54,7 +56,10 @@ export function TopBar({ theme, onToggleTheme, onOpenShortcuts, onExport, librar
         </svg>
         <h1 className={`type-serif-heading ${styles.title}`}>
           <span className="visually-hidden">Inpoint: </span>
-          {name}
+          <button type="button" className={styles.titleButton} title="Rename project" onClick={onRename}>
+            <bdi>{name}</bdi>
+            <span className="visually-hidden">, rename</span>
+          </button>
         </h1>
         {saveLabel && (
           <span className={`type-caption ${styles.save}`} data-status={save.status} role="status" title={save.message}>
@@ -115,7 +120,7 @@ export function TopBar({ theme, onToggleTheme, onOpenShortcuts, onExport, librar
           className={styles.optional}
           aria-label="New project"
           title="New project (the current one is replaced; undo can't bring it back)"
-          onClick={() => void newProject()}
+          onClick={onNewProject}
         />
         <Button variant="ghost" icon="undo" className={styles.optional} aria-label="Undo" shortcut={chord('edit.undo')} disabled={!canUndo} onClick={undo} />
         <Button variant="ghost" icon="redo" className={styles.optional} aria-label="Redo" shortcut={chord('edit.redo')} disabled={!canRedo} onClick={redo} />

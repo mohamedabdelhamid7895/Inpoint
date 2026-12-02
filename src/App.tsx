@@ -6,6 +6,9 @@ import { LibraryPanel } from './features/library/LibraryPanel';
 import { ToolRail } from './features/rail/ToolRail';
 import { PhotoCharacterDialog } from './features/photo/PhotoCharacterDialog';
 import { TimelineSplitter } from './features/layout/TimelineSplitter';
+import { ProjectTitleDialog } from './features/project/ProjectTitleDialog';
+import { needsTitle } from './model/projectTitle';
+import { newProject } from './persistence/session';
 import type { ToolId } from './features/rail/tools';
 import { PreviewPanel } from './features/preview/PreviewPanel';
 import {
@@ -94,6 +97,21 @@ export default function App() {
       // Not remembered.
     }
   }, [timelineHeight]);
+  // Every project needs a title: an untitled one is named before editing; New project asks first.
+  const projectName = useEditor((s) => s.project.name);
+  const [titleMode, setTitleMode] = useState<'new' | 'rename' | null>(null);
+  const titleRequired = needsTitle({ name: projectName });
+  const submitTitle = (title: string) => {
+    const { project, dispatch } = useEditor.getState();
+    if (titleMode === 'new') void newProject(title);
+    else if (titleMode === 'rename' && !needsTitle(project)) {
+      if (title !== project.name) dispatch({ type: 'project/rename', label: `Rename to ${title}`, before: project.name, after: title });
+    } else {
+      // Naming an untitled project isn't an edit to undo: there is nothing to go back to.
+      useEditor.setState({ project: { ...project, name: title } });
+    }
+    setTitleMode(null);
+  };
   const isPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches;
 
   useEffect(() => {
@@ -163,6 +181,8 @@ export default function App() {
         inspectorOpen={panels.inspector}
         onToggleLibrary={() => togglePanel('library')}
         onToggleInspector={() => togglePanel('inspector')}
+        onNewProject={() => setTitleMode('new')}
+        onRename={() => setTitleMode('rename')}
         theme={theme}
         onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
         onOpenShortcuts={() => setShortcutsOpen(true)}
@@ -230,6 +250,12 @@ export default function App() {
       <VoiceoverDialog open={voiceoverOpen} onClose={() => setVoiceoverOpen(false)} />
       <AiVideoDialog open={aiVideoOpen} onClose={() => setAiVideoOpen(false)} />
       <PhotoCharacterDialog />
+      <ProjectTitleDialog
+        mode={titleMode ?? (titleRequired ? 'required' : null)}
+        current={projectName}
+        onSubmit={submitTitle}
+        onClose={() => setTitleMode(null)}
+      />
     </div>
   );
 }

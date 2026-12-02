@@ -347,7 +347,7 @@ export function VoiceoverDialog({ open, onClose }: { open: boolean; onClose: () 
               </>
             )}
             <p className={`type-caption ${styles.muted}`}>
-              VoiceTut is an open-source model for Egyptian Arabic, English words mixed in too (<bdi dir="rtl">“عندي meeting بكرة”</bdi>). It runs on Hugging Face’s free shared
+              VoiceTut is an open-source model for Egyptian Arabic, English words mixed in too (“<bdi dir="rtl">عندي meeting بكرة</bdi>”). It runs on Hugging Face’s free shared
               GPUs, so it can be slow or busy; your text goes to the VoiceTut Space there.
             </p>
             <details className={styles.advanced}>

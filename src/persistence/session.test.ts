@@ -49,7 +49,7 @@ describe('session persistence', () => {
   });
 
   it('starts an empty project with the default tracks', async () => {
-    await newProject();
+    await newProject('Test project');
     const { project } = useEditor.getState();
     expect(Object.keys(project.clips)).toHaveLength(0);
     expect(project.tracks.map((t) => t.id)).toEqual(['T1', 'V2', 'V1', 'A1', 'A2']);
