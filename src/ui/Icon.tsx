@@ -105,6 +105,18 @@ const paths = {
       <path d="M11 5.5a3.5 3.5 0 0 1 0 5M12.75 3.5a6 6 0 0 1 0 9" />
     </>
   ),
+  panelLeft: (
+    <>
+      <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5" />
+      <path d="M6 2.75v10.5" />
+    </>
+  ),
+  panelRight: (
+    <>
+      <rect x="1.75" y="2.75" width="12.5" height="10.5" rx="1.5" />
+      <path d="M10 2.75v10.5" />
+    </>
+  ),
   frame: (
     <>
       <rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.5" />

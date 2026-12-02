@@ -39,6 +39,9 @@ export const ACTIONS = {
   'playhead.start': { label: 'Go to start' },
   'playhead.end': { label: 'Go to end' },
   'help.shortcuts': { label: 'Show keyboard shortcuts' },
+  'view.focus': { label: 'Hide or show both side panels' },
+  'view.toggleLibrary': { label: 'Hide or show the library' },
+  'view.toggleInspector': { label: 'Hide or show the inspector' },
 } as const satisfies Record<string, { label: string }>;
 
 export type ActionId = keyof typeof ACTIONS;
@@ -53,6 +56,7 @@ export const ACTION_GROUPS: { title: string; actions: ActionId[] }[] = [
     actions: ['timeline.split', 'clip.trimStart', 'clip.trimEnd', 'clip.nudgeLeft', 'clip.nudgeRight', 'clip.nudgeLeft1s', 'clip.nudgeRight1s', 'clip.moveUp', 'clip.moveDown', 'clip.addText', 'clip.addTransition', 'clip.addCharacter', 'clip.addScene'],
   },
   { title: 'Playback and navigation', actions: ['playback.toggle', 'playhead.prevFrame', 'playhead.nextFrame', 'playhead.back1s', 'playhead.forward1s', 'playhead.start', 'playhead.end', 'timeline.zoomIn', 'timeline.zoomOut', 'help.shortcuts'] },
+  { title: 'View', actions: ['view.focus', 'view.toggleLibrary', 'view.toggleInspector'] },
 ];
 
 export const defaultKeymap: Keymap = {
@@ -88,6 +92,9 @@ export const defaultKeymap: Keymap = {
     'playhead.start': ['Home'],
     'playhead.end': ['End'],
     'help.shortcuts': ['Shift+/', '?'],
+    'view.focus': ['\\'],
+    'view.toggleLibrary': ['Shift+['],
+    'view.toggleInspector': ['Shift+]'],
   },
 };
 

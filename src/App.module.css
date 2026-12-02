@@ -4,8 +4,10 @@
     'top top top top'
     'rail library preview inspector'
     'rail timeline timeline timeline';
-  grid-template-columns: var(--rail-width) 288px minmax(0, 1fr) 316px;
-  grid-template-rows: 60px minmax(0, 1fr) minmax(220px, 34vh);
+  --library-width: 288px;
+  --inspector-width: 316px;
+  grid-template-columns: var(--rail-width) var(--library-width) minmax(0, 1fr) var(--inspector-width);
+  grid-template-rows: 60px minmax(0, 1fr) var(--timeline-height, minmax(220px, 34vh));
   gap: var(--space-gap);
   height: 100vh;
   height: 100dvh;
@@ -18,7 +20,45 @@
 /* Narrower desktops: the library and inspector get a little less room. */
 @media (max-width: 1180px) {
   .app {
-    grid-template-columns: var(--rail-width) 248px minmax(0, 1fr) 280px;
+    --library-width: 248px;
+    --inspector-width: 280px;
+  }
+}
+
+/*
+ * Closed side panels give their room to the preview. The panel's wrapper is hidden and the
+ * grid drops its column (desktop and tablet; phones show panels as sheets instead).
+ */
+@media (min-width: 961px) {
+  .app[data-library='closed'] {
+    grid-template-areas:
+      'top top top'
+      'rail preview inspector'
+      'rail timeline timeline';
+    grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--inspector-width);
+  }
+
+  .app[data-inspector='closed'] {
+    grid-template-areas:
+      'top top top'
+      'rail library preview'
+      'rail timeline timeline';
+    grid-template-columns: var(--rail-width) var(--library-width) minmax(0, 1fr);
+  }
+
+  .app[data-library='closed'][data-inspector='closed'] {
+    grid-template-areas:
+      'top top'
+      'rail preview'
+      'rail timeline';
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  }
+}
+
+@media (min-width: 701px) {
+  .app[data-library='closed'] .slot[data-panel='library'],
+  .app[data-inspector='closed'] .slot[data-panel='inspector'] {
+    display: none;
   }
 }
 
@@ -31,7 +71,32 @@
       'rail inspector preview'
       'rail timeline timeline';
     grid-template-columns: var(--rail-width) 260px minmax(0, 1fr);
-    grid-template-rows: 60px minmax(0, 1fr) minmax(0, 1fr) minmax(220px, 32vh);
+    grid-template-rows: 60px minmax(0, 1fr) minmax(0, 1fr) var(--timeline-height, minmax(220px, 32vh));
+  }
+
+  /* One panel closed: the other takes the whole left column. Both closed: no column. */
+  .app[data-library='closed'] {
+    grid-template-areas:
+      'top top top'
+      'rail inspector preview'
+      'rail timeline timeline';
+    grid-template-rows: 60px minmax(0, 1fr) var(--timeline-height, minmax(220px, 32vh));
+  }
+
+  .app[data-inspector='closed'] {
+    grid-template-areas:
+      'top top top'
+      'rail library preview'
+      'rail timeline timeline';
+    grid-template-rows: 60px minmax(0, 1fr) var(--timeline-height, minmax(220px, 32vh));
+  }
+
+  .app[data-library='closed'][data-inspector='closed'] {
+    grid-template-areas:
+      'top top'
+      'rail preview'
+      'rail timeline';
+    grid-template-columns: var(--rail-width) minmax(0, 1fr);
   }
 }
 
@@ -128,5 +193,47 @@
     inset: 0;
     z-index: 29;
     background: rgb(0 0 0 / 0.35);
+  }
+}
+
+/* Drag (or arrow-key) the line above the timeline to give the preview more height. */
+.splitter {
+  grid-area: timeline;
+  align-self: start;
+  position: relative;
+  z-index: 5;
+  height: var(--space-gap);
+  margin-top: calc(var(--space-gap) * -1);
+  cursor: row-resize;
+  touch-action: none;
+}
+
+.splitter::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 4px;
+  border-radius: 2px;
+  transform: translate(-50%, -50%);
+  background: var(--border-strong);
+  transition: background 120ms;
+}
+
+.splitter:hover::after,
+.splitter:focus-visible::after,
+.splitter[data-dragging]::after {
+  width: 72px;
+  background: var(--brand);
+}
+
+.splitter:focus-visible {
+  outline: none;
+}
+
+@media (max-width: 700px) {
+  .splitter {
+    display: none;
   }
 }

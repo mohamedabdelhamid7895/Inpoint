@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { projectDuration } from './model/types';
 import { Inspector } from './features/inspector/Inspector';
 import { requestImport } from './features/library/libraryActions';
 import { LibraryPanel } from './features/library/LibraryPanel';
 import { ToolRail } from './features/rail/ToolRail';
 import { PhotoCharacterDialog } from './features/photo/PhotoCharacterDialog';
+import { TimelineSplitter } from './features/layout/TimelineSplitter';
 import type { ToolId } from './features/rail/tools';
 import { PreviewPanel } from './features/preview/PreviewPanel';
 import {
@@ -33,6 +34,18 @@ import styles from './App.module.css';
 
 type Theme = 'dark' | 'light';
 
+type Panels = { library: boolean; inspector: boolean };
+
+/** Which side panels were showing last time (both, at first). */
+const readPanels = (): Panels => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('inpoint.panels') ?? 'null') as Partial<Panels> | null;
+    return { library: saved?.library !== false, inspector: saved?.inspector !== false };
+  } catch {
+    return { library: true, inspector: true };
+  }
+};
+
 /** The theme the user picked, or else the device's light or dark setting. */
 const readTheme = (): Theme => {
   let saved: string | null = null;
@@ -60,6 +73,36 @@ export default function App() {
   // Phones show the library or the inspector as a bottom sheet over the editor.
   const [sheet, setSheet] = useState<'none' | 'tool' | 'edit'>('none');
   const closeSheet = () => setSheet('none');
+  // Desktop: the library and inspector can be closed so the preview gets their room.
+  const [panels, setPanels] = useState(readPanels);
+  const togglePanel = (key: keyof Panels) => setPanels((p) => ({ ...p, [key]: !p[key] }));
+  const toggleFocus = () => setPanels((p) => (p.library || p.inspector ? { library: false, inspector: false } : { library: true, inspector: true }));
+  // Desktop: the timeline's height, from the splitter (null: the default share of the screen).
+  const [timelineHeight, setTimelineHeight] = useState<number | null>(() => {
+    try {
+      const saved = Number(localStorage.getItem('inpoint.timelineHeight'));
+      return saved > 0 ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    try {
+      if (timelineHeight) localStorage.setItem('inpoint.timelineHeight', String(timelineHeight));
+      else localStorage.removeItem('inpoint.timelineHeight');
+    } catch {
+      // Not remembered.
+    }
+  }, [timelineHeight]);
+  const isPhone = () => typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches;
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('inpoint.panels', JSON.stringify(panels));
+    } catch {
+      // Not remembered; it still works for this visit.
+    }
+  }, [panels]);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -97,6 +140,9 @@ export default function App() {
     'media.import': requestImport,
     'playback.toggle': () => editor().togglePlay(),
     'help.shortcuts': () => setShortcutsOpen(true),
+    'view.focus': toggleFocus,
+    'view.toggleLibrary': () => togglePanel('library'),
+    'view.toggleInspector': () => togglePanel('inspector'),
     'playhead.prevFrame': () => nudgePlayhead(-1),
     'playhead.nextFrame': () => nudgePlayhead(1),
     'playhead.back1s': () => nudgePlayhead(-editor().project.fps),
@@ -106,8 +152,17 @@ export default function App() {
   });
 
   return (
-    <div className={styles.app}>
+    <div
+      className={styles.app}
+      data-library={panels.library ? 'open' : 'closed'}
+      data-inspector={panels.inspector ? 'open' : 'closed'}
+      style={timelineHeight ? ({ '--timeline-height': `${timelineHeight}px` } as CSSProperties) : undefined}
+    >
       <TopBar
+        libraryOpen={panels.library}
+        inspectorOpen={panels.inspector}
+        onToggleLibrary={() => togglePanel('library')}
+        onToggleInspector={() => togglePanel('inspector')}
         theme={theme}
         onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
         onOpenShortcuts={() => setShortcutsOpen(true)}
@@ -117,13 +172,23 @@ export default function App() {
       <main className={styles.workspace}>
         <ToolRail
           tool={tool}
-          open={sheet === 'tool'}
+          open={isPhone() ? sheet === 'tool' : panels.library}
           onSelect={(id) => {
-            setTool(id);
-            setSheet('tool');
+            if (isPhone()) {
+              setTool(id);
+              setSheet('tool');
+              return;
+            }
+            // Desktop: the chosen tool again closes the library; any tool opens it.
+            if (id === tool && panels.library) setPanels((p) => ({ ...p, library: false }));
+            else {
+              setTool(id);
+              setPanels((p) => ({ ...p, library: true }));
+            }
           }}
         />
         <PreviewPanel />
+        <TimelineSplitter height={timelineHeight} onChange={setTimelineHeight} />
         <Timeline
           onSplit={splitAtPlayhead}
           onDelete={deleteSelection}
@@ -135,7 +200,7 @@ export default function App() {
           shortcutFor={shortcutFor}
         />
         {sheet !== 'none' && <div className={styles.backdrop} aria-hidden="true" onClick={closeSheet} />}
-        <div className={styles.slot} data-sheet={sheet === 'tool' ? 'open' : 'closed'}>
+        <div className={styles.slot} data-panel="library" data-sheet={sheet === 'tool' ? 'open' : 'closed'}>
           <div className={styles.sheetBar}>
             <span className={styles.grabber} aria-hidden="true" />
             <button type="button" className={styles.done} onClick={closeSheet}>
@@ -150,7 +215,7 @@ export default function App() {
             onAdded={closeSheet}
           />
         </div>
-        <div className={styles.slot} data-sheet={sheet === 'edit' ? 'open' : 'closed'}>
+        <div className={styles.slot} data-panel="inspector" data-sheet={sheet === 'edit' ? 'open' : 'closed'}>
           <div className={styles.sheetBar}>
             <span className={styles.grabber} aria-hidden="true" />
             <button type="button" className={styles.done} onClick={closeSheet}>

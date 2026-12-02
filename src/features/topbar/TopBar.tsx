@@ -10,6 +10,11 @@ interface TopBarProps {
   onToggleTheme: () => void;
   onOpenShortcuts: () => void;
   onExport: () => void;
+  /** Desktop: whether the library and inspector are showing, and how to switch them. */
+  libraryOpen: boolean;
+  inspectorOpen: boolean;
+  onToggleLibrary: () => void;
+  onToggleInspector: () => void;
 }
 
 type Format = (typeof PROJECT_FORMATS)[number];
@@ -26,7 +31,7 @@ function chooseFormat(format: Format) {
   });
 }
 
-export function TopBar({ theme, onToggleTheme, onOpenShortcuts, onExport }: TopBarProps) {
+export function TopBar({ theme, onToggleTheme, onOpenShortcuts, onExport, libraryOpen, inspectorOpen, onToggleLibrary, onToggleInspector }: TopBarProps) {
   const name = useEditor((s) => s.project.name);
   const width = useEditor((s) => s.project.width);
   const height = useEditor((s) => s.project.height);
@@ -82,6 +87,28 @@ export function TopBar({ theme, onToggleTheme, onOpenShortcuts, onExport }: TopB
       </button>
 
       <div className={styles.actions}>
+        <div className={styles.panels} role="group" aria-label="Side panels">
+          <Button
+            variant="ghost"
+            icon="panelLeft"
+            className={styles.panelToggle}
+            aria-label="Library"
+            aria-pressed={libraryOpen}
+            shortcut={chord('view.toggleLibrary')}
+            title={libraryOpen ? 'Hide the library' : 'Show the library'}
+            onClick={onToggleLibrary}
+          />
+          <Button
+            variant="ghost"
+            icon="panelRight"
+            className={styles.panelToggle}
+            aria-label="Inspector"
+            aria-pressed={inspectorOpen}
+            shortcut={chord('view.toggleInspector')}
+            title={inspectorOpen ? 'Hide the inspector' : 'Show the inspector'}
+            onClick={onToggleInspector}
+          />
+        </div>
         <Button
           variant="ghost"
           icon="newFile"

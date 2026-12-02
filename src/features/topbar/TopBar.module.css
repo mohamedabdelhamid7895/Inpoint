@@ -155,3 +155,26 @@
     border-radius: 14px;
   }
 }
+
+/* Show or hide the side panels (desktop and tablet; phones use sheets). */
+.panels {
+  display: flex;
+  gap: 2px;
+  margin-right: var(--space-2);
+  padding-right: var(--space-2);
+  border-right: 1px solid var(--border);
+}
+
+.panelToggle[aria-pressed='false'] {
+  color: var(--text-muted);
+}
+
+.panelToggle[aria-pressed='true'] {
+  color: var(--brand);
+}
+
+@media (max-width: 700px) {
+  .panels {
+    display: none;
+  }
+}

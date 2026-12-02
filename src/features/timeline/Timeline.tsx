@@ -150,7 +150,7 @@ export function Timeline({ onSplit, onDelete, onAddText, onAddTransition, onEdit
   };
 
   return (
-    <section className={styles.area} aria-label="Timeline">
+    <section className={styles.area} aria-label="Timeline" data-area="timeline">
       <div className={styles.toolbar} role="toolbar" aria-label="Timeline tools">
         {selected && (
           <Button variant="primary" icon="character" className={styles.editPill} onClick={onEditSelection}>
