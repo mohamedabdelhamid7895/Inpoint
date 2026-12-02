@@ -8,7 +8,11 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   // The exporter (video encoding and MP4 writing) is a ~560 kB chunk loaded only on export.
-  build: { chunkSizeWarningLimit: 600 },
+  // Two pages: the landing page at the root and the editor under app/.
+  build: {
+    chunkSizeWarningLimit: 600,
+    rollupOptions: { input: { main: 'index.html', app: 'app/index.html' } },
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],

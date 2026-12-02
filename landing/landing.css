@@ -1,0 +1,513 @@
+/* Inpoint landing page. Direction and tokens: DESIGN.md ("Cinema workbench"). */
+
+:root {
+  --background: #0e0e10;
+  --foreground: #ededef;
+  --surface: #161619;
+  --surface-foreground: #ededef;
+  --muted: #161619;
+  --muted-foreground: #a1a1aa;
+  --border: #2a2a30;
+  --border-strong: #4a4a52;
+  --accent: #ff6a3d;
+  --accent-foreground: #1b0d07;
+
+  --font-display: 'Instrument Serif', Georgia, serif;
+  --font-body: 'Geist', system-ui, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, monospace;
+
+  --text-meta: 14px;
+  --text-body: 17px;
+  --text-lede: 21px;
+  --text-heading: 34px;
+  --text-display: clamp(44px, 6vw, 76px);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --radius-control: 8px;
+  --radius-frame: 16px;
+
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 400 var(--text-body) / 1.6 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.skip {
+  position: absolute;
+  left: 16px;
+  top: -64px;
+  z-index: 10;
+  padding: 8px 16px;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip:focus {
+  top: 16px;
+}
+
+main:focus {
+  outline: none;
+}
+
+.wrap {
+  width: min(1120px, 100% - 48px);
+  margin-inline: auto;
+}
+
+.wrap-wide {
+  width: min(1216px, 100% - 32px);
+  margin-inline: auto;
+}
+
+.narrow {
+  width: min(760px, 100% - 48px);
+}
+
+/* Type: five sizes. */
+.display {
+  margin: 0;
+  max-width: 21ch;
+  font: 400 var(--text-display) / 1.05 var(--font-display);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.display-small {
+  font-size: clamp(40px, 5vw, 64px);
+  max-width: 18ch;
+}
+
+.heading {
+  margin: 0 0 16px;
+  max-width: 22ch;
+  font: 400 var(--text-heading) / 1.15 var(--font-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.subheading {
+  margin: 0 0 8px;
+  font: 600 var(--text-lede) / 1.3 var(--font-body);
+}
+
+.lede {
+  max-width: 58ch;
+  margin: 24px 0 0;
+  color: var(--muted-foreground);
+  font-size: var(--text-lede);
+  line-height: 1.5;
+}
+
+.meta {
+  margin: 0;
+  color: var(--muted-foreground);
+  font: 500 var(--text-meta) / 1.5 var(--font-mono);
+}
+
+.intro,
+.section p,
+.facts dd,
+.questions dd {
+  color: var(--muted-foreground);
+}
+
+p {
+  max-width: 62ch;
+}
+
+/* Header: wordmark, two links, the one button. */
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  border-bottom: 1px solid var(--border);
+  background: var(--background);
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: 64px;
+}
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font: 400 24px / 1 var(--font-display);
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  gap: 24px;
+  margin-left: auto;
+}
+
+.site-nav a {
+  color: var(--muted-foreground);
+  font-size: var(--text-meta);
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  color: var(--foreground);
+}
+
+/* The one primary action. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-foreground);
+  font: 600 var(--text-body) / 1 var(--font-body);
+  text-decoration: none;
+  transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out);
+}
+
+.button:hover {
+  background: #ff8257;
+}
+
+.button:active {
+  transform: translateY(1px);
+}
+
+.button-small {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: var(--text-meta);
+}
+
+.text-link {
+  color: var(--foreground);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 4px;
+}
+
+.text-link:hover {
+  text-decoration-color: var(--accent);
+}
+
+/* Hero: the headline, then the lede beside the action, then the real editor on a lit stage,
+   so the product shows in the first screen. */
+.hero {
+  padding: 64px 0 0;
+}
+
+.hero-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 32px 64px;
+  align-items: end;
+}
+
+.hero-copy .display {
+  grid-column: 1 / -1;
+}
+
+.hero-copy .lede {
+  margin: 0;
+}
+
+.hero-side {
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+}
+
+.stage {
+  position: relative;
+  margin-top: 48px;
+  margin-bottom: 0;
+  isolation: isolate;
+}
+
+/* The signature: one warm light behind the editor, as the editor's own preview has. */
+.stage::before {
+  content: '';
+  position: absolute;
+  inset: -8% 4% 20%;
+  z-index: -1;
+  background: radial-gradient(closest-side, rgb(255 106 61 / 0.22), rgb(255 106 61 / 0));
+  filter: blur(48px);
+  pointer-events: none;
+}
+
+.shot {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-frame);
+  background: var(--surface);
+}
+
+.stage .shot {
+  box-shadow: 0 32px 96px rgb(0 0 0 / 0.5);
+}
+
+.shot-narrow {
+  max-width: min(520px, 100%);
+}
+
+/* Sections: separated by space and one hairline, not boxes. */
+.section {
+  padding: 128px 0 0;
+}
+
+.section + .section,
+.closing {
+  margin-top: 0;
+}
+
+.intro {
+  margin: 0;
+}
+
+.steps {
+  display: grid;
+  gap: 96px;
+  margin: 64px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 48px;
+  align-items: center;
+  counter-increment: step;
+}
+
+.step-text::before {
+  content: counter(step, decimal-leading-zero);
+  display: block;
+  margin-bottom: 8px;
+  color: var(--muted-foreground);
+  font: 500 var(--text-meta) / 1 var(--font-mono);
+}
+
+.step:first-child {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.inline-cta {
+  margin: 64px 0 0;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 48px;
+  align-items: center;
+}
+
+.split + .split {
+  margin-top: 96px;
+}
+
+.split-reverse > :first-child {
+  order: 2;
+}
+
+.facts {
+  display: grid;
+  gap: 24px;
+  margin: 24px 0;
+}
+
+.facts dt,
+.questions dt {
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.facts dd,
+.questions dd {
+  margin: 4px 0 0;
+}
+
+.more {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 48px;
+  margin: 48px 0 0;
+  padding: 32px 0 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+  color: var(--muted-foreground);
+}
+
+.more strong {
+  display: block;
+  color: var(--foreground);
+  font-weight: 600;
+}
+
+.questions {
+  display: grid;
+  gap: 0;
+  margin: 32px 0 0;
+}
+
+.questions > div {
+  padding: 24px 0;
+  border-top: 1px solid var(--border);
+}
+
+.closing {
+  padding: 160px 0 128px;
+}
+
+.closing .wrap {
+  display: grid;
+  justify-items: start;
+  gap: 32px;
+}
+
+.site-footer {
+  border-top: 1px solid var(--border);
+  padding: 32px 0 48px;
+  color: var(--muted-foreground);
+  font-size: var(--text-meta);
+}
+
+.footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.footer-row p {
+  margin: 0;
+}
+
+/* Phones and small tablets: one column, the button stays in the header. */
+@media (max-width: 760px) {
+  .site-nav {
+    display: none;
+  }
+
+  .header-row {
+    justify-content: space-between;
+  }
+
+  .hero {
+    padding-top: 48px;
+  }
+
+  .hero-copy {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .stage {
+    margin-top: 48px;
+  }
+
+  .section {
+    padding-top: 96px;
+  }
+
+  .steps {
+    gap: 64px;
+  }
+
+  .step,
+  .split,
+  .more {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .split-reverse > :first-child {
+    order: 0;
+  }
+
+  .closing {
+    padding: 128px 0 96px;
+  }
+}
+
+/* Restrained motion: a 12px fade-rise as each block scrolls in, where the browser can do it
+   without JavaScript. Elsewhere, and for anyone who prefers less motion, everything is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .button {
+    transition: none;
+  }
+}
